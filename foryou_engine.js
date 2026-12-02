@@ -277,8 +277,14 @@
       var members = (prop[key] || []).slice();
       members.push(rid);
       for (var i = 0; i < members.length; i++) {
-        if (already[members[i]]) return;   // learn_preferences: seed already voted
-      }                                    // this property — never double-count
+        // 'already' maps VOTE KEYS (property id via confirmed group, ad id
+        // otherwise) — the guard must derive the same key per member, exactly
+        // like the python learn_preferences set intersection (parity defect
+        // found by the site review 2 Dec 2026: raw ad ids never matched)
+        if (already[voteKey(index[members[i]], members[i])]) {
+          return;   // learn_preferences: seed already voted this property
+        }
+      }
       var rs = rec.reasons || [];
       if (rec.state === 'shortlist') {
         rs.forEach(function (r) {
