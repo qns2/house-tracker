@@ -1352,7 +1352,7 @@ function renderDetail(l){
   const ppsEff=(effVal&&l.size_sqm>0)?Math.round(effVal/l.size_sqm):null;
   const ov='<div class="msec"><h3>Overview</h3><div class="kv">'+
     cell('Asking price','<span class="num">'+money(l.price_eur)+'</span>'+(mv.previous?' <span style="text-decoration:line-through;color:var(--muted2)" class="num">'+money(mv.previous)+'</span>':'')+(mvChip?'<div style="margin-top:4px">'+mvChip+'</div>':''))+
-    (effVal?cell('Ranking basis',(l.group&&l.group.level)==='confirmed'?'<span class="num">'+money(effVal)+'</span>':'<span class="num">'+money(effVal)+'</span>','the shared basis of the '+(l.group.level==='confirmed'?'confirmed':'likely-grouped')+' ads; otherwise this ad ranks on its own ask'):'')+
+    (effVal?cell('Ranking basis','<span class="num">'+money(effVal)+'</span>','the shared basis of the '+((l.group&&l.group.level)==='confirmed'?'confirmed':'likely-grouped')+' ads; otherwise this ad ranks on its own ask'):'')+
     cell('Location',esc((loc.actual_city||l.area||'—'))+(nb.neighborhood?' — '+esc(nb.neighborhood):''),loc.mismatch?'advertised as '+esc(loc.advertised||'')+(loc.evidence?' · '+esc(loc.evidence):''):esc(loc.evidence||''))+
     cell('Size',l.size_sqm>0?'<span class="num">'+esc(String(l.size_sqm))+' m²</span>':'—',(ppsEff?'asking <span class="num">'+ppsVal+' €/m²</span> · ranks at <span class="num">'+ppsEff+' €/m²</span> (own ask'+((l.group&&l.group.level)==='confirmed'?' or confirmed-group low':' or likely-group cluster low')+')':(ppsVal?'<span class="num">'+ppsVal+' €/m²</span>':'')))+
     cell('Bedrooms / floor',(l.bedrooms!=null&&l.bedrooms!==''?esc(String(l.bedrooms)):'—')+' / '+(l.floor!=null&&l.floor!==''?esc(String(l.floor)):'—'))+
