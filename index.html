@@ -400,7 +400,7 @@ button{font:inherit;color:inherit}
 
 <script src="foryou_engine.js?v=ef74d07c"></script>
 <script>
-let allListings=[],meta={},groupIndex={},searchStrings=new Map();
+let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
 const PROFILES=['all','foryou','A_investment_1br','B_residence_2br','C_piraeus_univ_1br','D_rent_2br','E_rent_marousi_2br'];
 const ui={profile:'all',quick:'all',more:'',sort:'score',search:''};
@@ -492,7 +492,7 @@ function buildSearchStrings(){
 
 /* ---------------- grouping (unchanged semantics) ---------------- */
 function buildGroupIndex(){
-  groupIndex={};const memberListings=new Map();
+  groupIndex={};memberListings=new Map();
   const byId=new Map(allListings.map(l=>[l.id,l]));
   for(const l of allListings){
     const g=l.group;
