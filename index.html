@@ -155,6 +155,13 @@ button{font:inherit;color:inherit}
 .outside-criteria .oc-hint{padding:10px 14px 0;font-size:12.5px;color:var(--muted2)}
 .outside-criteria .card{margin:12px}
 .cmp-note{color:var(--muted2);font-size:12px}
+/* P1.3 per-profile collection health chips (3 Dec) */
+#healthbar{display:flex;flex-wrap:wrap;gap:4px}
+.h-chip{border:1px solid var(--line);border-radius:10px;padding:2px 8px;font-size:12px;color:var(--text2);cursor:default}
+.h-ok{color:#2e7d32}
+.h-age{color:#b26a00}
+.h-bad{color:#c62828}
+.h-unknown{color:var(--muted2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:12.5px;border-radius:8px;padding:4px 10px;background:var(--surface2);border:1px solid transparent;color:var(--text2)}
 .chip.yes{color:#9ff0c5;background:#16301f}.chip.no{color:#e0b9ff;background:#2e2144}.chip.mid{color:#ffd58e;background:#3a3018}.chip.mut{color:var(--muted)}
@@ -398,7 +405,7 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=4a16f220"></script>
+<script src="foryou_engine.js?v=ce909993"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
@@ -868,7 +875,29 @@ function render(onDone){
   // result bar
   const uniqueN=list.filter(l=>l.group&&groupIndex[l.group.property_id]&&l.id===groupIndex[l.group.property_id].primary_id).length;
   const glv=meta.groups_confirmed||0, llv=meta.groups_likely||0, plv=meta.groups_possible;
+// P1.3 (3 Dec): per-profile collection health — a successful purchase search
+// does NOT imply rent-profile freshness; chips show the truth per profile
+function healthChips(){
+  try{
+    const ch=(meta.collection_health||{}).profiles||{};
+    const SHORT={A_investment_1br:'A',B_residence_2br:'B',C_piraeus_univ_1br:'C',D_rent_2br:'D',E_rent_marousi_2br:'E'};
+    const chips=['A_investment_1br','B_residence_2br','C_piraeus_univ_1br','D_rent_2br','E_rent_marousi_2br'].map(pid=>{
+      const e=ch[pid];
+      if(!e) return '<span class="h-chip h-unknown" title="no collection record for this profile">'+SHORT[pid]+' · no collection record</span>';
+      const st=e.staleness||'never';
+      const cls=st==='fresh'?'h-ok':st==='aging'?'h-age':st==='stale'?'h-bad':'h-unknown';
+      const tt=String(e.last_outcome||'?')+'; search ok '+(e.last_ok_search||'never').slice(0,10)+
+        '; details ok '+(e.last_ok_details||'never').slice(0,10)+'; consecutive failures '+(e.consecutive_failures||0)+
+        (e.failure_reason?' · '+e.failure_reason:'')+'; source '+(e.methods||[]).join(',');
+      const when=(e.days_since_ok_search!=null)?(e.days_since_ok_search<1?'today':Math.round(e.days_since_ok_search)+'d ago'):'never';
+      const ok = String(e.last_outcome||'').indexOf('ok')===0 && e.consecutive_failures===0;
+      return '<span class="h-chip '+cls+'" title="'+esc(tt)+'">'+SHORT[pid]+' · ok search '+when+(ok?' ✓':' ✗')+'</span>';
+    }).join('');
+    return '<div id="healthbar">'+chips+'</div>';
+  }catch(err){ return ''; }
+}
   document.getElementById('resultbar').innerHTML=
+    healthChips()+
     '<span><b class="num">'+list.length+'</b> propert'+(list.length===1?'y':'ies')+' in view'+(uniqueN&&uniqueN!==list.length?' <span>('+uniqueN+' grouped cards)</span>':'')+'</span>'+
     '<span>· '+(glv?glv+' confirmed':'')+(glv&&llv?' · ':'')+(llv?llv+' likely':'')+' · '+(plv!=null?plv:'?')+' possible duplicate groups</span>'+
     (ui.profile==='all'?'<span class="cmp-note">scores are per-strategy — A/B/C use different weights; compare within one profile</span>':'')+

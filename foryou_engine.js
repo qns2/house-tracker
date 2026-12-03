@@ -731,6 +731,7 @@
      identical candidate also shifted with the favorites COUNT. This port
      scores each pair against its own attainable ceiling instead.) */
   function computeSimilar(reviews, entries, votes) {
+    entries = (entries || []).filter(isOperationalEntry);  // same guard on direct calls
     var index = state.entriesIndex || (state.entriesIndex = buildIndex(entries));
     reviews = reviews || {};
     var byId = {};
@@ -950,9 +951,29 @@
      similar}}, ranked: {combined, personal, financial, opportunity, similar}}.
      combined = round(0.55*personal + 0.45*financial, 1) (foryou_entry) when
      the financial score is known, else null. */
+  /* --- P1.1 defensive eligibility (schema v2, 3 Dec) --------------------------
+     The browser engine independently rejects entries failing the operational
+     contract BEFORE any scoring or ranking — never a downstream consumer of
+     upstream hygiene alone. Fields absent (legacy payload) => pass. Bad
+     values present => reject. Covers ALL five modes because ranked derives
+     from the same fits map. */
+  function isOperationalEntry(e) {
+    if (!e || !e.id) return false;
+    if (e.quarantined === true) return false;
+    if (e.tx_type && e.tx_type !== 'SALE') return false;
+    // unresolved price SEMANTICS on a presented NUMBER is not scoreable
+    if (e.price_status && e.price_status !== 'validated'
+        && typeof e.asking_price === 'number' && e.asking_price > 0) return false;
+    if (e.operational_status && String(e.operational_status).indexOf('removed') >= 0) return false;
+    if (e.asking_price !== undefined && e.asking_price !== null
+        && (typeof e.asking_price !== 'number' || !(e.asking_price > 0))) return false;
+    return true;
+  }
+
   function computeAll(reviews, prefsEdits, entries, payload) {
     reviews = reviews || {};
     entries = Array.isArray(entries) ? entries : (entries ? [entries] : []);
+    entries = entries.filter(isOperationalEntry);   // eligibility BEFORE scoring
     state.entriesIndex = buildIndex(entries);   // group identities for _vote_key
     var votes = computeVotes(reviews);
     var prefs = computePrefs(votes);

@@ -1,0 +1,267 @@
+{
+  "date": "2026-12-03",
+  "passed": false,
+  "criticals": [
+    {
+      "invariant": "invalid-operational-price",
+      "records": [
+        {
+          "id": "1114618389",
+          "price": 110000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1115416570",
+          "price": 110000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1117366159",
+          "price": 235000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1118410972",
+          "price": 190000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1118687675",
+          "price": 225000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1119722986",
+          "price": 240000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1119841733",
+          "price": 220000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1119851531",
+          "price": 220000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1119863431",
+          "price": 220000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1119871885",
+          "price": 220000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1119927443",
+          "price": 135000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1119948526",
+          "price": 210000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120192543",
+          "price": 220000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120196063",
+          "price": 220000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120199828",
+          "price": 220000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120214977",
+          "price": 235000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120313721",
+          "price": 155000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120320456",
+          "price": 158000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120353044",
+          "price": 158000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120409823",
+          "price": 210000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120862258",
+          "price": 200000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120867864",
+          "price": 220000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120906071",
+          "price": 162000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120949525",
+          "price": 180000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "1120967637",
+          "price": 200000,
+          "violates": "operational price equals a rejected observation"
+        }
+      ],
+      "count": 32
+    },
+    {
+      "invariant": "duplicate-canonical-identity-active",
+      "records": [
+        {
+          "canonical_id": "v|smyrni|54|attr.2|1|1",
+          "rows": [
+            "v1231518072",
+            "v6883681286"
+          ]
+        }
+      ],
+      "count": 1
+    },
+    {
+      "invariant": "missing-mandatory-recommendation-metadata",
+      "records": [
+        {
+          "id": "1112080505",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1113929932",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1114511679",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1114618389",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1114645417",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1114754787",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115083474",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115276495",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115311543",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115345774",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115363494",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115416570",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115463758",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115626692",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115723462",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115778673",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115806502",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115964352",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1115992172",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1116031165",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1116035258",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1116049081",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1116092260",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1116188159",
+          "violates": "missing personal-fit block"
+        },
+        {
+          "id": "1116205576",
+          "violates": "missing personal-fit block"
+        }
+      ],
+      "count": 602
+    }
+  ],
+  "warnings": [],
+  "stats": {
+    "store_rows": 726,
+    "active_rows": 717,
+    "quarantined_rows": 6,
+    "foryou_entries": 602,
+    "eligible_at_least_one_profile": 304,
+    "needs_verification_any": 132,
+    "ineligible_all": 298
+  },
+  "report": "/home/antonis/spitogatos_tracker/pages/integrity_reports/gate_2026-12-03_777697f8.json"
+}
