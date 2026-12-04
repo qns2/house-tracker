@@ -951,27 +951,39 @@
      similar}}, ranked: {combined, personal, financial, opportunity, similar}}.
      combined = round(0.55*personal + 0.45*financial, 1) (foryou_entry) when
      the financial score is known, else null. */
-  /* --- P1.1 defensive eligibility (schema v2, 3 Dec) --------------------------
-     The browser engine independently rejects entries failing the operational
-     contract BEFORE any scoring or ranking — never a downstream consumer of
-     upstream hygiene alone. Fields absent (legacy payload) => pass. Bad
-     values present => reject. Covers ALL five modes because ranked derives
-     from the same fits map. */
+  /* --- P1 strict fail-closed eligibility (schema v2, 4 Dec) ----------------
+     Missing mandatory metadata REJECTS an entry — no implicit legacy
+     acceptance. Allowlist checks only (never substring matching). */
+  var OPERATIONALLY_ACTIVE = { active: 1, new: 1 };
   function isOperationalEntry(e) {
-    if (!e || !e.id) return false;
-    if (e.quarantined === true) return false;
-    if (e.tx_type && e.tx_type !== 'SALE') return false;
-    // unresolved price SEMANTICS on a presented NUMBER is not scoreable
-    if (e.price_status && e.price_status !== 'validated'
-        && typeof e.asking_price === 'number' && e.asking_price > 0) return false;
-    if (e.operational_status && String(e.operational_status).indexOf('removed') >= 0) return false;
-    if (e.asking_price !== undefined && e.asking_price !== null
-        && (typeof e.asking_price !== 'number' || !(e.asking_price > 0))) return false;
+    if (!e || e.id === undefined || e.id === null || String(e.id).trim() === "") return false;
+    if (e.quarantined !== false) return false;
+    if (e.tx_type !== "SALE") return false;
+    if (e.price_status !== "validated") return false;
+    if (!OPERATIONALLY_ACTIVE[String(e.operational_status || "")]) return false;
+    // finite, positive numeric ask — strings, NaN, Inf, 0, negatives all reject
+    if (typeof e.asking_price !== "number" || !isFinite(e.asking_price)
+        || e.asking_price <= 0) return false;
+    // optional effective price must itself be valid whenever supplied
+    if (e.price_effective !== undefined && e.price_effective !== null) {
+      if (typeof e.price_effective !== "number" || !isFinite(e.price_effective)
+          || e.price_effective <= 0) return false;
+    }
     return true;
+  }
+
+  function assertSnapshotCompatible(payload) {
+    if (!payload) return;   // in-process probes without a payload are tests only
+    if (payload.version === undefined && payload.schema_version === undefined
+        && payload.entries === undefined) return;   // bare {} = no-payload probe
+    var v = payload.schema_version || (payload.version >= 2 ? null : 1);
+    if (v !== 2) throw new Error("incompatible snapshot schema: "
+      + JSON.stringify(v) + " — the browser refuses to recommend on unverifiable inputs");
   }
 
   function computeAll(reviews, prefsEdits, entries, payload) {
     reviews = reviews || {};
+    assertSnapshotCompatible(payload);   // invalid snapshots -> clear error state
     entries = Array.isArray(entries) ? entries : (entries ? [entries] : []);
     entries = entries.filter(isOperationalEntry);   // eligibility BEFORE scoring
     state.entriesIndex = buildIndex(entries);   // group identities for _vote_key

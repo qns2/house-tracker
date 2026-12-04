@@ -4,11 +4,11 @@
   "criticals": [],
   "warnings": [],
   "stats": {
-    "store_rows": 738,
-    "active_rows": 729,
+    "store_rows": 741,
+    "active_rows": 732,
     "quarantined_rows": 6,
-    "foryou_entries": 612,
-    "eligible_at_least_one_profile": 308,
+    "foryou_entries": 614,
+    "eligible_at_least_one_profile": 310,
     "needs_verification_any": 134,
     "ineligible_all": 304
   },
