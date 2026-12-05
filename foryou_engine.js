@@ -84,6 +84,21 @@
   // JS mirror zero-weighted buyer-confirmed characteristics)
   var EVIDENCE_WEIGHT = { verified: 1.0, claimed: 0.75, buyer: 0.75, inferred: 0.5, unknown: 0.0 };
 
+  // personalization.py FAV_EV (1155) — the similarity_to_favorites contract
+  // deliberately carries NO 'buyer' key (its docstring EV list is "verified
+  // 1.0, claimed 0.75, inferred 0.5, unknown 0.0 — conservative on both
+  // sides"): buyer-provenanced factors neither earn nor cost similarity
+  // weight on EITHER side. The single EVIDENCE_WEIGHT above mirrors the
+  // components/personal-fit path only; sharing it with similarity would
+  // double-weight buyer factors on the favorite side (w = 0.75*0.75 of base)
+  // while python zeroes them, and self-favorite pairs drop to ~91 (T18
+  // parity, 5 Dec 2026).
+  var FAV_EV = { verified: 1.0, claimed: 0.75, inferred: 0.5, unknown: 0.0 };
+  function favW(ev) {
+    var v = FAV_EV[ev];
+    return v === undefined ? 0.0 : v;
+  }
+
   // personalization.py DEFAULTS — the editable fallbacks when the payload
   // carries no (or partial) assumptions; the payload's own assumptions are
   // merged over these with load_assumptions' dict-aware merge.
@@ -825,7 +840,7 @@
       dismissed.forEach(function (dkey) {
         var cell = rtab[dkey];
         if (!cell || cell.q === null || cell.q === undefined) return;  // never invent
-        var wc = FACTOR_WEIGHT[dkey] * evidW(cell.ev);
+        var wc = FACTOR_WEIGHT[dkey] * favW(cell.ev);
         if (cell.q <= 0.35 || (dkey === 'floor' && floorVal !== null
           && floorVal <= floorDislike)) {
           disW[dkey] = wc;
@@ -845,12 +860,12 @@
           var c = rtab[key], f = ftab[key];
           var qc = c ? c.q : null, qf = f ? f.q : null;
           if (qf !== null && qf !== undefined) {
-            favTotal += pf[1] * evidW(f.ev);
+            favTotal += pf[1] * favW(f.ev);
           }
           if (qc === null || qc === undefined || qf === null || qf === undefined) {
             return;          // unknown on either side contributes nothing
           }
-          var w = pf[1] * evidW(c.ev) * evidW(f.ev);
+          var w = pf[1] * favW(c.ev) * favW(f.ev);
           attain += w;
           // the floor VALUE rule: a candidate at/below the disliked floor is
           // a strong negative here EVEN IF its factor quality looks fine
