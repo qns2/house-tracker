@@ -4,8 +4,8 @@
   "criticals": [],
   "warnings": [],
   "stats": {
-    "store_rows": 754,
-    "active_rows": 745,
+    "store_rows": 755,
+    "active_rows": 746,
     "quarantined_rows": 6,
     "foryou_entries": 378,
     "eligible_at_least_one_profile": 151,
