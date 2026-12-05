@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-05",
+  "passed": false,
+  "criticals": [
+    {
+      "invariant": "invalid-operational-price",
+      "records": [
+        {
+          "id": "2121443945",
+          "price": 680,
+          "violates": "operational price equals a rejected observation"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "invariant": "rejected-observation-operational-history",
+      "records": [
+        {
+          "id": "2121443945",
+          "entry": {
+            "date": "2026-12-05",
+            "price": 680
+          },
+          "violates": "history price matches a rejected observation"
+        }
+      ],
+      "count": 1
+    }
+  ],
+  "warnings": [],
+  "stats": {
+    "store_rows": 754,
+    "active_rows": 745,
+    "quarantined_rows": 6,
+    "foryou_entries": 378,
+    "eligible_at_least_one_profile": 151,
+    "needs_verification_any": 127,
+    "ineligible_all": 227
+  },
+  "report": "/home/antonis/spitogatos_tracker/pages/integrity_reports/gate_2026-12-05_a4ea5381.json"
+}
