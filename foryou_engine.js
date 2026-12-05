@@ -78,8 +78,11 @@
     },
   };
 
-  // personalization.py EVIDENCE_WEIGHT
-  var EVIDENCE_WEIGHT = { verified: 1.0, claimed: 0.75, inferred: 0.5, unknown: 0.0 };
+  // personalization.py EVIDENCE_WEIGHT (commit 251eb34 regression: the
+  // python engine gained the explicit 'buyer' provenance class for the
+  // buyer's own observations — 0.75, same tier as 'claimed'; without it the
+  // JS mirror zero-weighted buyer-confirmed characteristics)
+  var EVIDENCE_WEIGHT = { verified: 1.0, claimed: 0.75, buyer: 0.75, inferred: 0.5, unknown: 0.0 };
 
   // personalization.py DEFAULTS — the editable fallbacks when the payload
   // carries no (or partial) assumptions; the payload's own assumptions are

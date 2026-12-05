@@ -1,0 +1,354 @@
+{
+  "date": "2026-12-05",
+  "passed": false,
+  "criticals": [
+    {
+      "invariant": "invalid-operational-price",
+      "records": [
+        {
+          "id": "2113195599",
+          "price": 850,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2118042587",
+          "price": 503,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2118783765",
+          "price": 850,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2118946556",
+          "price": 900,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120126627",
+          "price": 930,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120132735",
+          "price": 930,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120136059",
+          "price": 930,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120146890",
+          "price": 930,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120148998",
+          "price": 900,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120820673",
+          "price": 850,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120851302",
+          "price": 850,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120863026",
+          "price": 900,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120868491",
+          "price": 850,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120890757",
+          "price": 850,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120920318",
+          "price": 850,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120920470",
+          "price": 950,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120922076",
+          "price": 950,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2120952685",
+          "price": 800,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121047202",
+          "price": 700,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121055706",
+          "price": 700,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121059297",
+          "price": 1000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121089071",
+          "price": 700,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121092046",
+          "price": 1000,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121111879",
+          "price": 800,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121114839",
+          "price": 1000,
+          "violates": "operational price equals a rejected observation"
+        }
+      ],
+      "count": 57
+    },
+    {
+      "invariant": "rejected-observation-operational-history",
+      "records": [
+        {
+          "id": "2113195599",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 850
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2118042587",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 503
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2118783765",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 850
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2118946556",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 900
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120126627",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 930
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120132735",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 930
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120136059",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 930
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120146890",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 930
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120148998",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 900
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120820673",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 850
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120851302",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 850
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120863026",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 900
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120868491",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 850
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120890757",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 850
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120920318",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 850
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120920470",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 950
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120922076",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 950
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2120952685",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 800
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121047202",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 700
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121055706",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 700
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121059297",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 1000
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121089071",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 700
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121092046",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 1000
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121111879",
+          "entry": {
+            "date": "2026-11-26",
+            "price": 800
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121114839",
+          "entry": {
+            "date": "2026-11-24",
+            "price": 1000
+          },
+          "violates": "history price matches a rejected observation"
+        }
+      ],
+      "count": 57
+    }
+  ],
+  "warnings": [],
+  "stats": {
+    "store_rows": 753,
+    "active_rows": 744,
+    "quarantined_rows": 6,
+    "foryou_entries": 625,
+    "eligible_at_least_one_profile": 317,
+    "needs_verification_any": 136,
+    "ineligible_all": 308
+  },
+  "report": "/home/antonis/spitogatos_tracker/pages/integrity_reports/gate_2026-12-05_0499c294.json"
+}

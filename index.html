@@ -405,7 +405,7 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=1fa7ac58"></script>
+<script src="foryou_engine.js?v=3293c80d"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
@@ -703,7 +703,10 @@ function migrateFyPrefs(){
 }
 /* Load + validate the frozen snapshot; all scoring happens locally, synchronously */
 function fyValidate(p){
-  if(!p||p.version!==1||p.generated_for!=='browser-engine')return false;
+  /* P1 regression (commit 251eb34): the published snapshot is schema v2;
+     accept exactly the current valid contract and reject anything
+     incompatible (legacy v1 + a missing/foreign schema_version included) */
+  if(!p||p.version!==2||p.schema_version!==2||p.generated_for!=='browser-engine')return false;
   if(!Array.isArray(p.entries)||!p.assumptions||!p.budget)return false;
   return p.entries.every(e=>e&&typeof e.id==='string'&&Array.isArray(e.factors));
 }
