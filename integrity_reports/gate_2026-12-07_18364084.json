@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-07",
+  "passed": false,
+  "criticals": [
+    {
+      "invariant": "invalid-operational-price",
+      "records": [
+        {
+          "id": "2121456105",
+          "price": 680,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121456159",
+          "price": 740,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121457252",
+          "price": 700,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121457912",
+          "price": 800,
+          "violates": "operational price equals a rejected observation"
+        },
+        {
+          "id": "2121458561",
+          "price": 750,
+          "violates": "operational price equals a rejected observation"
+        }
+      ],
+      "count": 5
+    },
+    {
+      "invariant": "rejected-observation-operational-history",
+      "records": [
+        {
+          "id": "2121456105",
+          "entry": {
+            "date": "2026-12-07",
+            "price": 680
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121456159",
+          "entry": {
+            "date": "2026-12-07",
+            "price": 740
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121457252",
+          "entry": {
+            "date": "2026-12-07",
+            "price": 700
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121457912",
+          "entry": {
+            "date": "2026-12-07",
+            "price": 800
+          },
+          "violates": "history price matches a rejected observation"
+        },
+        {
+          "id": "2121458561",
+          "entry": {
+            "date": "2026-12-07",
+            "price": 750
+          },
+          "violates": "history price matches a rejected observation"
+        }
+      ],
+      "count": 5
+    }
+  ],
+  "warnings": [],
+  "stats": {
+    "store_rows": 797,
+    "active_rows": 788,
+    "quarantined_rows": 6,
+    "foryou_entries": 381,
+    "eligible_at_least_one_profile": 153,
+    "needs_verification_any": 128,
+    "ineligible_all": 228
+  },
+  "report": "/home/antonis/spitogatos_tracker/pages/integrity_reports/gate_2026-12-07_18364084.json"
+}
