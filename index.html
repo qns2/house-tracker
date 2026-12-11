@@ -157,7 +157,7 @@ button{font:inherit;color:inherit}
 .cmp-note{color:var(--muted2);font-size:12px}
 /* P1.3 per-profile collection health chips (3 Dec) */
 #healthbar{display:flex;flex-wrap:wrap;gap:4px}
-.h-chip{border:1px solid var(--line);border-radius:10px;padding:2px 8px;font-size:12px;color:var(--text2);cursor:default}
+.h-chip{border:1px solid var(--border2);border-radius:10px;padding:2px 8px;font-size:12px;color:var(--text2);cursor:default}
 .h-ok{color:#2e7d32}
 .h-age{color:#b26a00}
 .h-bad{color:#c62828}
@@ -413,6 +413,22 @@ const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
 const PROFILES=['all','foryou','A_investment_1br','B_residence_2br','C_piraeus_univ_1br','D_rent_2br','E_rent_marousi_2br','F_ns_individual'];
 const ui={profile:'all',quick:'all',more:'',sort:'score',search:''};
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+/* jsAttr(v): safe interpolation into inline onclick="fn('…')" attributes.
+   HTML attribute values are entity-DECODED before the embedded JS is parsed,
+   so esc()'s &#39; re-becomes a live quote and terminates the JS string.
+   Escape for the JS string literal first (\, ', CR/LF), then re-escape the
+   attribute-critical chars (&, ", <, >) so the generated HTML stays well-formed. */
+function jsAttr(v){
+  return String(v??'')
+    .replace(/\\/g,'\\\\')
+    .replace(/'/g,"\\'")
+    .replace(/\n/g,'\\n')
+    .replace(/\r/g,'\\r')
+    .replace(/&/g,'&amp;')
+    .replace(/"/g,'&quot;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;');
+}
 function pps(l){const p=l.is_rent?l.price_eur:(l.price_effective||l.price_eur);return (p&&l.size_sqm>0)?p/l.size_sqm:1e9}
 const effPrice=l=>l.price_effective||l.price_eur||1e9;
 function money(n){return (n!=null&&n!==0)?Number(n).toLocaleString('en-US')+' €':''}
@@ -447,16 +463,21 @@ async function loadAll(){
     // content-hashed at publish time and the SAME hash is stamped into
     // api/meta.dataset_version. On mismatch a cached tab is running old scoring
     // logic against new data — reload once (guard flag prevents loops).
+    let staleEngine=false;
     (function(){
       try{
         const m=document.querySelector('script[src*="foryou_engine.js"]');
         const pageV=(m&&m.src.split('v=')[1]||'').split('&')[0];
         const dataV=meta.dataset_version;
         if(dataV&&pageV&&dataV!==pageV&&!sessionStorage.__vReloaded){
-          sessionStorage.__vReloaded='1';location.reload();return;
+          staleEngine=true;sessionStorage.__vReloaded='1';location.reload();
         }
       }catch(e){}
     })();
+    // location.reload() is asynchronous — the inner return above only left the
+    // IIFE. Bail out of loadAll() so the stale engine never boots/scores/renders
+    // the new dataset while the browser is reloading against the fresh publish.
+    if(staleEngine)return;
     fyBoot();
     buildSearchStrings();buildGroupIndex();
     const up=meta.last_scan_at?('Last data: <b>'+fmtDataFresh(meta.last_scan_at)+'</b> · daily refresh ~11:00 (Athens)'):'';
@@ -790,10 +811,10 @@ function fyChips(l,rv){
   FYUI_OPEN[l.id]=FYUI_OPEN[l.id]!==undefined?FYUI_OPEN[l.id]:(sel.length>0);
   const open=FYUI_OPEN[l.id];
   const chips=Object.keys(map).map(k=>
-    '<button class="chip'+(sel.indexOf(k)>=0?' on':'')+'" aria-pressed="'+(sel.indexOf(k)>=0)+'" onclick="setReviewReason(\''+esc(l.id)+'\',\''+k+'\')" title="'+esc(map[k])+'">'+esc(map[k])+'</button>'
+    '<button class="chip'+(sel.indexOf(k)>=0?' on':'')+'" aria-pressed="'+(sel.indexOf(k)>=0)+'" onclick="setReviewReason(\''+jsAttr(l.id)+'\',\''+k+'\')" title="'+esc(map[k])+'">'+esc(map[k])+'</button>'
   ).join('');
-  const other=rv.reason_note?'<span class="fy-other">Other: '+esc(rv.reason_note)+'</span>':'<span class="fy-other"><button class="chip" onclick="setReviewOtherNote(\''+esc(l.id)+'\')">Other…</button></span>';
-  return '<div class="fy-reasons"><button class="fy-toggle" aria-expanded="'+open+'" onclick="fyToggleChips(\''+esc(l.id)+'\')">Why? '+esc(state==='shortlist'?'why shortlisted':'why dismissed')+'</button>'
+  const other=rv.reason_note?'<span class="fy-other">Other: '+esc(rv.reason_note)+'</span>':'<span class="fy-other"><button class="chip" onclick="setReviewOtherNote(\''+jsAttr(l.id)+'\')">Other…</button></span>';
+  return '<div class="fy-reasons"><button class="fy-toggle" aria-expanded="'+open+'" onclick="fyToggleChips(\''+jsAttr(l.id)+'\')">Why? '+esc(state==='shortlist'?'why shortlisted':'why dismissed')+'</button>'
     +(open?'<div class="fy-chips">'+chips+other+'</div>':'')+'</div>';
 }
 const FYUI_OPEN={};
@@ -805,7 +826,7 @@ function openForYouPrefs(){
     const learned=fe[k]!=null?fe[k]:1.0;const ed=edits[k];
     return '<div class="fy-prow"><label>'+esc(FY_FACTOR_LABELS[k])+'</label>'
       +'<span class="u">weight ×'+(ed!=null?ed:learned)+(ed!=null?' (manual)':' (learned)')+'</span>'
-      +'<input type="number" step="0.05" min="0.2" max="2" value="'+(ed!=null?ed:learned)+'" onchange="fySetEdit(\''+k+'\',this.value)"></div>';
+      +'<input type="number" step="0.05" min="0.2" max="3" value="'+(ed!=null?ed:learned)+'" onchange="fySetEdit(\''+k+'\',this.value)"></div>';
   }).join('');
   openShell('<div class="msec"><h3>For You — learned preferences</h3>'
     +'<p style="font-size:13px;color:var(--muted)">Base weights live in the tracker engine; your shortlist/dismissal reasons adjust them (capped at ×1.2, needing ≥2 distinct properties). The buyer\u2019s four given observations are seeded as explicit feedback. Manual multipliers always override learned ones.</p>'
@@ -1062,10 +1083,10 @@ function cardHtml(l,rev){
     grp='<div class="grp-box"><b>'+g.n_ads+' advertisements — '+
       (g.level==='confirmed'?'confirmed duplicate group (strong-evidence standard)':'likely duplicate group')+
       (g.similarity_pct!=null?' <span class="u">(similarity '+g.similarity_pct+'%)</span>':'')+'</b>'
-      +(l.price_effective!=null&&l.price_effective!==l.price_eur?'<span class="num">ranks at <b>'+money(l.price_effective)+'</b> ('+(l.group.level==='confirmed'?'confirmed-group low — this ad is the same verified property':'likely-same-property cluster low — partner ads reviewed, property identity likely')+'</span>':'')
+      +(l.price_effective!=null&&l.price_effective!==l.price_eur?'<span class="num">ranks at <b>'+money(l.price_effective)+'</b> ('+(l.group.level==='confirmed'?'confirmed-group low — this ad is the same verified property':'this ad has no own ask — the likely group\u2019s unverified low stands in (a lead, not a fact)')+'</span>':'')
       +(pr.length>1?'<span class="num">'+money(Math.min.apply(null,pr))+'–'+money(Math.max.apply(null,pr))+' range</span>':'')
       +(gp.stale_excluded?'<span class="note">'+gp.stale_excluded+(gp.stale_excluded===1?' stale ad':' stale ads')+' excluded from the effective price</span>':'')
-      +'<button class="act" style="min-height:34px;padding:5px 10px" onclick="openGroup(\''+esc(g.property_id)+'\')" aria-label="Show all '+g.n_ads+' advertisements for this property">View all ads</button></div>';
+      +'<button class="act" style="min-height:34px;padding:5px 10px" onclick="openGroup(\''+jsAttr(g.property_id)+'\')" aria-label="Show all '+g.n_ads+' advertisements for this property">View all ads</button></div>';
   }else if(isPossible){
     grp='<div class="possible-chip">⚠ Possible duplicate — '+l.group.n_ads+' similar ads (unverified match; each ad stays listed separately)</div>';
   }
@@ -1146,12 +1167,12 @@ function cardHtml(l,rev){
     (rv.note?'<div class="card-note">Note: '+esc(rv.note)+'</div>':'')+
     fyStrip(l)+
     '<div class="card-actions">'+
-      '<button class="act star'+(rv.state==='shortlist'?' on':'')+'" aria-pressed="'+(rv.state==='shortlist')+'" onclick="setReview(\''+esc(l.id)+'\',\'shortlist\')" title="Shortlist'+actNote+'" aria-label="Shortlist this listing'+actNote+'">★<span>Shortlist</span></button>'+
-      '<button class="act" onclick="copyListing(\''+esc(l.id)+'\')" title="Copy this listing\'s ID (the tracker house id — paste it into the ID search)" aria-label="Copy listing ID">⧉<span>Copy ID</span></button>'+
-      '<button class="act" aria-pressed="'+(rv.state==='reviewed')+'" onclick="setReview(\''+esc(l.id)+'\',\'reviewed\')" title="Mark reviewed'+actNote+'" aria-label="Mark reviewed'+actNote+'">✓<span>Reviewed</span></button>'+
-      '<button class="act" aria-pressed="'+(rv.state==='dismissed')+'" onclick="setReview(\''+esc(l.id)+'\',\'dismissed\')" title="Dismiss (reversible — appears under More filters · Dismissed)'+actNote+'" aria-label="Dismiss this listing'+actNote+'">✗<span>Dismiss</span></button>'+
-      '<button class="act" onclick="addNote(\''+esc(l.id)+'\')" title="Add or edit a personal note" aria-label="Add a personal note"><span>Note</span></button>'+
-      '<button class="act primary" onclick="openModal(\''+esc(l.id)+'\')" aria-label="Open full details for this listing">Details</button>'+
+      '<button class="act star'+(rv.state==='shortlist'?' on':'')+'" aria-pressed="'+(rv.state==='shortlist')+'" onclick="setReview(\''+jsAttr(l.id)+'\',\'shortlist\')" title="Shortlist'+actNote+'" aria-label="Shortlist this listing'+actNote+'">★<span>Shortlist</span></button>'+
+      '<button class="act" onclick="copyListing(\''+jsAttr(l.id)+'\')" title="Copy this listing\'s ID (the tracker house id — paste it into the ID search)" aria-label="Copy listing ID">⧉<span>Copy ID</span></button>'+
+      '<button class="act" aria-pressed="'+(rv.state==='reviewed')+'" onclick="setReview(\''+jsAttr(l.id)+'\',\'reviewed\')" title="Mark reviewed'+actNote+'" aria-label="Mark reviewed'+actNote+'">✓<span>Reviewed</span></button>'+
+      '<button class="act" aria-pressed="'+(rv.state==='dismissed')+'" onclick="setReview(\''+jsAttr(l.id)+'\',\'dismissed\')" title="Dismiss (reversible — appears under More filters · Dismissed)'+actNote+'" aria-label="Dismiss this listing'+actNote+'">✗<span>Dismiss</span></button>'+
+      '<button class="act" onclick="addNote(\''+jsAttr(l.id)+'\')" title="Add or edit a personal note" aria-label="Add a personal note"><span>Note</span></button>'+
+      '<button class="act primary" onclick="openModal(\''+jsAttr(l.id)+'\')" aria-label="Open full details for this listing">Details</button>'+
     '</div>'+
     fyChips(l,rv)+
     '<div class="card-src">'+(l.url
@@ -1296,7 +1317,7 @@ function openGroup(pid){
       '<span class="num">'+money(a.price_eur)+(a.instances>1?' (seen '+a.instances+'×)':'')+'</span>'+
       '<span class="sp">score '+((m.score_v2!=null)?m.score_v2:'—')+' · found '+fmtShort((m.dates||{}).first_seen||'')+'</span>'+
       (rev.state&&rev.state!=='none'?'<span class="sp">'+(rev.state==='shortlist'?'★':(rev.state==='reviewed'?'✓':'✗'))+' your review</span>':'')+
-      '<button class="btn-sm" onclick="openModal(\''+esc(a.ad_id)+'\')">Details</button>'+
+      '<button class="btn-sm" onclick="openModal(\''+jsAttr(a.ad_id)+'\')">Details</button>'+
       (h.length>1?'<span class="own-hist">own history: '+h.map(p=>fmtShort(p.date)+' '+money(p.price)).join(' → ')+'</span>':'')+
       '</div>';
   }).join('');
@@ -1385,9 +1406,9 @@ function renderDetail(l){
   const ppsEff=(effVal&&l.size_sqm>0)?Math.round(effVal/l.size_sqm):null;
   const ov='<div class="msec"><h3>Overview</h3><div class="kv">'+
     cell('Asking price','<span class="num">'+money(l.price_eur)+'</span>'+(mv.previous?' <span style="text-decoration:line-through;color:var(--muted2)" class="num">'+money(mv.previous)+'</span>':'')+(mvChip?'<div style="margin-top:4px">'+mvChip+'</div>':''))+
-    (effVal?cell('Ranking basis','<span class="num">'+money(effVal)+'</span>','the shared basis of the '+((l.group&&l.group.level)==='confirmed'?'confirmed':'likely-grouped')+' ads; otherwise this ad ranks on its own ask'):'')+
+    (effVal?cell('Ranking basis','<span class="num">'+money(effVal)+'</span>',((l.group&&l.group.level)==='confirmed'?'the verified shared price of the confirmed same-property ads':'this ad has no own ask — the likely group\u2019s unverified low stands in (a lead, not a fact)')):'')+
     cell('Location',esc((loc.actual_city||l.area||'—'))+(nb.neighborhood?' — '+esc(nb.neighborhood):''),loc.mismatch?'advertised as '+esc(loc.advertised||'')+(loc.evidence?' · '+esc(loc.evidence):''):esc(loc.evidence||''))+
-    cell('Size',l.size_sqm>0?'<span class="num">'+esc(String(l.size_sqm))+' m²</span>':'—',(ppsEff?'asking <span class="num">'+ppsVal+' €/m²</span> · ranks at <span class="num">'+ppsEff+' €/m²</span> (own ask'+((l.group&&l.group.level)==='confirmed'?' or confirmed-group low':' or likely-group cluster low')+')':(ppsVal?'<span class="num">'+ppsVal+' €/m²</span>':'')))+
+    cell('Size',l.size_sqm>0?'<span class="num">'+esc(String(l.size_sqm))+' m²</span>':'—',(ppsEff?'asking <span class="num">'+ppsVal+' €/m²</span> · ranks at <span class="num">'+ppsEff+' €/m²</span> ('+((l.group&&l.group.level)==='confirmed'?'own ask or confirmed-group low':'the likely group\u2019s unverified low stands in — this ad has no own ask')+')':(ppsVal?'<span class="num">'+ppsVal+' €/m²</span>':'')))+
     cell('Bedrooms / floor',(l.bedrooms!=null&&l.bedrooms!==''?esc(String(l.bedrooms)):'—')+' / '+(l.floor!=null&&l.floor!==''?esc(String(l.floor)):'—'))+
     cell('Published',d.published?fmtDate(d.published):'unknown',d.published_missing?'source did not provide this date':'from the source advertisement')+
     cell('Found by tracker',d.first_seen?fmtDate(d.first_seen):'—')+
@@ -1492,7 +1513,7 @@ function renderDetail(l){
        '<span class="num">'+money(a.price_eur)+'</span>'+
        '<span class="sp">found '+fmtShort((m.dates||{}).first_seen||'')+'</span>'+
        (diff.length?'<span class="sp">differs: '+diff.join(' · ')+'</span>':'')+
-       '<button class="btn-sm" onclick="openModal(\''+esc(a.ad_id)+'\')">Details</button>'+
+       '<button class="btn-sm" onclick="openModal(\''+jsAttr(a.ad_id)+'\')">Details</button>'+
        (h.length>1?'<span class="own-hist">own history: '+h.map(p=>fmtShort(p.date)+' '+money(p.price)).join(' → ')+'</span>':'')+
        '</div>';}).join('')+
      '<div class="hist-note" style="margin-top:8px">Different asking prices do not necessarily mean negotiating room — verify which ad you would negotiate on.</div></div>'
@@ -1507,7 +1528,7 @@ function renderDetail(l){
   const xrefHtml=xleads.length?'<div class="msec"><h3>Cross-portal & duplicate leads <span class="hint">leads, not groups — ads stay independent</span></h3>'+
     xleads.map(r=>{const t=TIER[r.tier]||['Lead',''];const target=r.kind==='vm'
       ?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.portal)+' '+esc(r.code)+' ↗</a>'+(r.price?' <span class="num">'+money(r.price)+'</span>':'')
-      :((allListings.find(x=>x.id===r.code))?'<button class="btn-sm" onclick="openModal(\''+esc(r.code)+'\')">Ad '+esc(r.code)+'</button>':'Ad '+esc(r.code));
+      :((allListings.find(x=>x.id===r.code))?'<button class="btn-sm" onclick="openModal(\''+jsAttr(r.code)+'\')">Ad '+esc(r.code)+'</button>':'Ad '+esc(r.code));
       return '<div class="adrow"><span class="id">'+target+'</span><span class="sp">'+esc(t[0])+' — '+esc(t[1])+'</span>'+(r.meta_score!=null?'<span class="sp">metadata score '+r.meta_score+'</span>':'')+'</div>'
         +(r.evidence?'<div class="own-hist">'+esc(r.evidence)+'</div>':'');}).join('')+
     (XREF.generated_at?'<div class="hist-note">Leads generated '+esc(XREF.generated_at)+' by cross-portal comparison (photo hashing + vision verification). Display-only — never grouped, never scored.</div>':'')+'</div>':'';
@@ -1666,7 +1687,9 @@ document.getElementById('exportBtn').addEventListener('click',()=>{
   const fy=JSON.parse(localStorage.getItem(FY_PREFS_KEY)||'null');
   const blob=new Blob([JSON.stringify({format:'house-tracker-for-you-v2',exported:new Date().toISOString(),reviews:reviews(),fy_prefs:(fy&&fy.version===2)?{edits:fy.edits||{}}:null},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='house-tracker-for-you.json';a.click();
-  URL.revokeObjectURL(a.href);
+  // a.click() returns BEFORE the browser has fetched the blob — an immediate
+  // revoke can race the download and break the save. Revoke with a grace period.
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 });
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
 document.getElementById('importFile').addEventListener('change',e=>{
