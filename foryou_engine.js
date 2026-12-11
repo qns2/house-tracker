@@ -2,7 +2,10 @@
  *
  * Input: the frozen /foryou.json snapshot produced by
  * personalization.py:foryou_snapshot_payload — {version, budget, assumptions,
- * entries:[{id, asking_price, price_effective, group|null, price_label,
+ * entries:[{tx_type, quarantined, price_status, operational_status (mandatory
+ * eligibility keys checked fail-closed by isOperationalEntry: tx_type "SALE",
+ * quarantined false, price_status "validated", operational_status active|new),
+ * id, asking_price, price_effective, group|null, price_label,
  * size_sqm, floor_raw, factors:[{key, quality|null, evidence_class,
  * available_weight, earned, note}], renovation:{class, condition_state,
  * scenarios_eur{low,expected,high}|null, per_m2_eur, scopes, notes,
