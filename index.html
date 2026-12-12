@@ -847,6 +847,7 @@ function openForYouPrefs(){
 function fySetEdit(k,v){const e=fyEdits();const n=+v;if(!Number.isFinite(n)||n<=0.1||n>3){delete e[k];}else{e[k]=Math.round(n*100)/100;}fySaveEdits(e);fyRefresh();toast('Preference multiplier ×'+(e[k]||'reset')+' applied');}
 function fyResetEdits(){fySaveEdits({});fyRefresh();closeModal();toast('For You preferences reset to learned weights');}
 function openShell(html){
+  modalToken++;  // invalidate any in-flight detail fetch (token check in openModal), same guard as openGroup
   // Use the SAME lifecycle as openModal (P0 fix): the .open class drives
   // display; an inline display:flex here once bypassed closeModal()'s
   // class-removal and left an invisible blocking overlay behind.
