@@ -1004,9 +1004,9 @@ function healthChips(){
   window.__renderMs=Math.round(performance.now()-t0);
   if(typeof onDone==='function')onDone();
 }
-const PROFILE_LABELS={foryou:'For You — personal fit × affordability',A_investment_1br:'Profile A · 1-Bed Investment',B_residence_2br:'Profile B · 2-Bed Residence',C_piraeus_univ_1br:'Profile C · Piraeus 1-Bed',D_rent_2br:'Profile D · Rent 2-3 Bed (near Alsos)',E_rent_marousi_2br:'Profile E · Rent 2 Bed · Marousi (near city hall)'};
-const PROFILE_SHORT={foryou:'For You',A_investment_1br:'Profile A',B_residence_2br:'Profile B',C_piraeus_univ_1br:'Profile C',D_rent_2br:'Profile D · Rent',E_rent_marousi_2br:'Profile E · Rent'};
-const PROFMAP={A:'A_investment_1br',B:'B_residence_2br',C:'C_piraeus_univ_1br',D:'D_rent_2br',E:'E_rent_marousi_2br'};
+const PROFILE_LABELS={foryou:'For You — personal fit × affordability',A_investment_1br:'Profile A · 1-Bed Investment',B_residence_2br:'Profile B · 2-Bed Residence',C_piraeus_univ_1br:'Profile C · Piraeus 1-Bed',D_rent_2br:'Profile D · Rent 2-3 Bed (near Alsos)',E_rent_marousi_2br:'Profile E · Rent 2 Bed · Marousi (near city hall)',F_ns_individual:'Profile F · Private Sellers (Nea Smyrni)'};
+const PROFILE_SHORT={foryou:'For You',A_investment_1br:'Profile A',B_residence_2br:'Profile B',C_piraeus_univ_1br:'Profile C',D_rent_2br:'Profile D · Rent',E_rent_marousi_2br:'Profile E · Rent',F_ns_individual:'Profile F · Private'};
+const PROFMAP={A:'A_investment_1br',B:'B_residence_2br',C:'C_piraeus_univ_1br',D:'D_rent_2br',E:'E_rent_marousi_2br',F:'F_ns_individual'};
 const QUICK_LABELS={newmarket:'New on market',reduced:'Price reductions',reviewed:'Reviewed'};
 function clearFilter(kind){
   if(kind==='profile')ui.profile='all';
