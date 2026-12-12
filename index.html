@@ -905,8 +905,8 @@ function render(onDone){
 function healthChips(){
   try{
     const ch=(meta.collection_health||{}).profiles||{};
-    const SHORT={A_investment_1br:'A',B_residence_2br:'B',C_piraeus_univ_1br:'C',D_rent_2br:'D',E_rent_marousi_2br:'E'};
-    const chips=['A_investment_1br','B_residence_2br','C_piraeus_univ_1br','D_rent_2br','E_rent_marousi_2br'].map(pid=>{
+    const SHORT={A_investment_1br:'A',B_residence_2br:'B',C_piraeus_univ_1br:'C',D_rent_2br:'D',E_rent_marousi_2br:'E',F_ns_individual:'F'};
+    const chips=['A_investment_1br','B_residence_2br','C_piraeus_univ_1br','D_rent_2br','E_rent_marousi_2br','F_ns_individual'].map(pid=>{
       const e=ch[pid];
       if(!e) return '<span class="h-chip h-unknown" title="no collection record for this profile">'+SHORT[pid]+' · no collection record</span>';
       const st=e.staleness||'never';
@@ -1635,7 +1635,7 @@ function fySection(id){
     +'<div class="fy-head ' +fyFeasClass(ff.feasibility)+'"><span class="fy-big">Personal '+Math.round(pf.score)+'</span>'
     +'<span class="fy-feas">'+fyFeasLabel(ff.feasibility)+'</span>'
     +'<span class="u">all-in '+fmtK(ff.all_in&&ff.all_in.expected)+'</span></div>'
-    +(e.seed_note?'<div class="fy-note">Your earlier feedback: “'+esc(e.seed_note)+'”</div>':'')
+    +(ent.seed_note?'<div class="fy-note">Your earlier feedback: “'+esc(ent.seed_note)+'”</div>':'')
     +'<div class="fy-cols"><div><b>Matters for you</b><ul>'+li(pf.positives)+'</ul></div>'
     +'<div><b>Watch / missing</b><ul>'+li(pf.negatives.concat(pf.unknown_factors.map(u=>u+' (not stated — verify)')))+'</ul></div></div>'
     +'<table class="fy-fin"><thead><tr><th>Cost component (€)</th><th>Low</th><th>Expected</th><th>High</th></tr></thead><tbody>'
