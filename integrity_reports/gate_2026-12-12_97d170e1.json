@@ -4,13 +4,13 @@
   "criticals": [],
   "warnings": [],
   "stats": {
-    "store_rows": 934,
-    "active_rows": 925,
+    "store_rows": 939,
+    "active_rows": 930,
     "quarantined_rows": 6,
-    "foryou_entries": 491,
-    "eligible_at_least_one_profile": 158,
-    "needs_verification_any": 136,
-    "ineligible_all": 333
+    "foryou_entries": 495,
+    "eligible_at_least_one_profile": 160,
+    "needs_verification_any": 138,
+    "ineligible_all": 335
   },
   "report": "/home/antonis/spitogatos_tracker/pages/integrity_reports/gate_2026-12-12_97d170e1.json"
 }

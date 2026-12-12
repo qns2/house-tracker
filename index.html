@@ -406,13 +406,23 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=94c15f19"></script>
+<script src="foryou_engine.js?v=9f7acf63"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
 const PROFILES=['all','foryou','A_investment_1br','B_residence_2br','C_piraeus_univ_1br','D_rent_2br','E_rent_marousi_2br','F_ns_individual'];
 const ui={profile:'all',quick:'all',more:'',sort:'score',search:''};
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+/* href-safe URL: http(s) schemes only. esc() escapes the attribute value but
+   cannot neutralize a javascript: scheme — a source URL like
+   "javascript:alert(document.cookie)" interpolated into href executes on
+   click (site review 12 Dec 2026). Unsafe or unparseable values render as
+   the no-source-link fallback instead of an anchor. */
+function safeUrl(u){
+  if(typeof u!=='string')return null;
+  try{const uo=new URL(u);return (uo.protocol==='http:'||uo.protocol==='https:')?u:null;}
+  catch(e){return null;}
+}
 /* jsAttr(v): safe interpolation into inline onclick="fn('…')" attributes.
    HTML attribute values are entity-DECODED before the embedded JS is parsed,
    so esc()'s &#39; re-becomes a live quote and terminates the JS string.
@@ -1175,7 +1185,7 @@ function cardHtml(l,rev){
       '<button class="act primary" onclick="openModal(\''+jsAttr(l.id)+'\')" aria-label="Open full details for this listing">Details</button>'+
     '</div>'+
     fyChips(l,rv)+
-    '<div class="card-src">'+(l.url
+    '<div class="card-src">'+(safeUrl(l.url)
       ?'<a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">View source advertisement ↗</a>'
       :'<span class="nosrc">Snapshot card — no source link</span>')+'</div>'+
     '</div></article>';
@@ -1259,8 +1269,9 @@ function addNote(id){
   const rev=reviews();const cur=rev[id]||{};
   const n=prompt('Personal note:',cur.note||'');
   if(n===null)return;
+  const note=(n||'').slice(0,500);   // cap like the import path — a giant paste must not exhaust localStorage quota
   const l=(allListings.find(x=>x.id===id))||{};
-  rev[id]={state:cur.state||'none',note:n,at:new Date().toISOString(),
+  rev[id]={state:cur.state||'none',note:note,at:new Date().toISOString(),
            snap:cur.snap||{price:l.price_eur,label:l.label||l.status_label||''},
            reasons:cur.reasons||[],reason_note:cur.reason_note||''};
   if(!rev[id].reasons||!rev[id].reasons.length)delete rev[id].reasons;
@@ -1311,7 +1322,7 @@ function openGroup(pid){
     const m=(allListings.find(x=>x.id===a.ad_id))||{};
     const h=(m.history||[]);
     const rev=reviews()[a.ad_id]||{};
-    return '<div class="adrow"><span class="id">'+(a.url
+    return '<div class="adrow"><span class="id">'+(safeUrl(a.url)
       ?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer">'+esc(a.source_id||a.ad_id)+' ↗</a>'
       :esc(a.source_id||a.ad_id))+'</span>'+
       '<span class="num">'+money(a.price_eur)+(a.instances>1?' (seen '+a.instances+'×)':'')+'</span>'+
@@ -1383,7 +1394,7 @@ function vNav(dir){const n=photos_.length;if(!n)return;renderViewer((galleryStat
 function renderDetail(l){
   const mv=l.movement||{},ch=l.characteristics||{},d=l.dates||{},sb=l.score_breakdown||{},loc=l.location||{},nb=l.neighborhood_info||{};
   const det=l.detail||{};
-  photos_=(det.photo_urls||[]).filter(u=>/https:\/\/m\d+\.[a-z]+\.gr\//.test(u));
+  photos_=(det.photo_urls||[]).filter(u=>typeof u==='string'&&/^https:\/\//i.test(u));   // any https CDN — the fixed m-d host pattern silently dropped other-CDN photos (site review 12 Dec 2026)
   galleryState={photos:photos_,idx:0,id:l.id};
   const mvChip=(mv.direction==='down'&&mv.pct_change!=null)
     ?'<span class="mv-chip mv-down">↓ '+Math.abs(mv.abs_change||0).toLocaleString('en-US')+' € ('+Math.abs(mv.pct_change).toFixed(1)+'%)</span>'
@@ -1509,7 +1520,7 @@ function renderDetail(l){
        const diff=[];
        if(m.size_sqm&&l.size_sqm&&m.size_sqm!==l.size_sqm)diff.push('size '+m.size_sqm+' m²');
        if(m.price_eur&&l.price_eur&&m.price_eur!==l.price_eur)diff.push('asks '+money(m.price_eur));
-       return '<div class="adrow"><span class="id">'+(a.url?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer">'+esc(a.source_id||a.ad_id)+' ↗</a>':esc(a.source_id||a.ad_id))+'</span>'+
+       return '<div class="adrow"><span class="id">'+(safeUrl(a.url)?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer">'+esc(a.source_id||a.ad_id)+' ↗</a>':esc(a.source_id||a.ad_id))+'</span>'+
        '<span class="num">'+money(a.price_eur)+'</span>'+
        '<span class="sp">found '+fmtShort((m.dates||{}).first_seen||'')+'</span>'+
        (diff.length?'<span class="sp">differs: '+diff.join(' · ')+'</span>':'')+
@@ -1517,7 +1528,7 @@ function renderDetail(l){
        (h.length>1?'<span class="own-hist">own history: '+h.map(p=>fmtShort(p.date)+' '+money(p.price)).join(' → ')+'</span>':'')+
        '</div>';}).join('')+
      '<div class="hist-note" style="margin-top:8px">Different asking prices do not necessarily mean negotiating room — verify which ad you would negotiate on.</div></div>'
-    :((l.url)?'<div class="msec"><h3>Original advertisement</h3><div class="adrow"><span class="id"><a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">Open source advertisement ↗</a></span></div></div>'
+    :((safeUrl(l.url))?'<div class="msec"><h3>Original advertisement</h3><div class="adrow"><span class="id"><a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">Open source advertisement ↗</a></span></div></div>'
       :'<div class="msec"><h3>Original advertisement</h3><div class="empty" style="padding:14px">Snapshot card — captured from search results without a source link.</div></div>');
   /* cross-portal & duplicate leads (annotation-only sidecar) */
   const xleads=(XREF.refs||{})[l.id]||[];
@@ -1526,7 +1537,7 @@ function renderDetail(l){
     'possible':['Possible match','metadata agreement only — not verified'],
     'unverified':['Unverified','comparison could not be completed']};
   const xrefHtml=xleads.length?'<div class="msec"><h3>Cross-portal & duplicate leads <span class="hint">leads, not groups — ads stay independent</span></h3>'+
-    xleads.map(r=>{const t=TIER[r.tier]||['Lead',''];const target=r.kind==='vm'
+    xleads.map(r=>{const t=TIER[r.tier]||['Lead',''];const target=(r.kind==='vm'&&safeUrl(r.url))
       ?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.portal)+' '+esc(r.code)+' ↗</a>'+(r.price?' <span class="num">'+money(r.price)+'</span>':'')
       :((allListings.find(x=>x.id===r.code))?'<button class="btn-sm" onclick="openModal(\''+jsAttr(r.code)+'\')">Ad '+esc(r.code)+'</button>':'Ad '+esc(r.code));
       return '<div class="adrow"><span class="id">'+target+'</span><span class="sp">'+esc(t[0])+' — '+esc(t[1])+'</span>'+(r.meta_score!=null?'<span class="sp">metadata score '+r.meta_score+'</span>':'')+'</div>'

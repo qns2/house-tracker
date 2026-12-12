@@ -317,6 +317,11 @@
         // renovation/price too); only factor-mapped ones move weights later
         rs.forEach(function (r) { addVote('dismiss', r, key); });
       }
+      // collapse WITHIN this pass: mark the vote key as already voted, like
+      // the seed guard above — a second review of another ad in the same
+      // CONFIRMED group must not add its reasons too (one vote per property;
+      // site review 12 Dec 2026: non-seed reviews never armed this guard)
+      already[key] = 1;
     });
 
     var out = { shortlist: {}, dismiss: {}, prop: prop };
