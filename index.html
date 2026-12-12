@@ -903,7 +903,7 @@ function render(onDone){
   const clearAll=()=>{ui.profile='all';ui.quick='all';ui.more='';ui.search='';document.getElementById('search').value='';document.getElementById('moreFilters').value='';saveUI();render()};
   if(ui.profile!=='all')chips.push(['profile',PROFILE_LABELS[ui.profile]]);
   if(ui.quick!=='all')chips.push(['quick',QUICK_LABELS[ui.quick]||ui.quick]);
-  if(ui.more)chips.push(['more',document.querySelector('#moreFilters option[value="'+CSS.escape(ui.more)+'"]').textContent]);
+  if(ui.more){const mo=document.querySelector('#moreFilters option[value="'+CSS.escape(ui.more)+'"]');chips.push(['more',mo?mo.textContent:ui.more]);}
   if(ui.search)chips.push(['search','“'+ui.search+'”']);
   const af=document.getElementById('activeFilters');
   af.innerHTML=chips.map(c=>'<span class="fchip">'+esc(c[1])+'<button onclick="clearFilter(\''+c[0]+'\')" aria-label="Remove this filter">✕</button></span>').join('')
@@ -1696,7 +1696,9 @@ document.addEventListener('click',e=>{if(!menuPop.contains(e.target)&&!menuBtn.c
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuPop.classList.contains('open')){menuPop.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');menuBtn.focus()}});
 document.getElementById('refreshBtn').addEventListener('click',()=>{menuPop.classList.remove('open');loadAll();fyBoot(true);toast('↻ Page data reloaded (no new collection)')});
 document.getElementById('exportBtn').addEventListener('click',()=>{
-  const fy=JSON.parse(localStorage.getItem(FY_PREFS_KEY)||'null');
+  // corrupt prefs (partial write / manual edit) must not kill the export;
+  // handler already treats a missing store as fy=null
+  let fy=null;try{fy=JSON.parse(localStorage.getItem(FY_PREFS_KEY)||'null')}catch(e){}
   const blob=new Blob([JSON.stringify({format:'house-tracker-for-you-v2',exported:new Date().toISOString(),reviews:reviews(),fy_prefs:(fy&&fy.version===2)?{edits:fy.edits||{}}:null},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='house-tracker-for-you.json';a.click();
   // a.click() returns BEFORE the browser has fetched the blob — an immediate
