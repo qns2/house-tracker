@@ -1424,7 +1424,7 @@ function renderDetail(l){
     cell('Bedrooms / floor',(l.bedrooms!=null&&l.bedrooms!==''?esc(String(l.bedrooms)):'—')+' / '+(l.floor!=null&&l.floor!==''?esc(String(l.floor)):'—'))+
     cell('Published',d.published?fmtDate(d.published):'unknown',d.published_missing?'source did not provide this date':'from the source advertisement')+
     cell('Found by tracker',d.first_seen?fmtDate(d.first_seen):'—')+
-    cell('Last seen',d.last_seen?fmtDate(d.last_seen):'—',((l.freshness||{}).days!=null?l.freshness.days+' days ago · ':'')+((l.freshness||{}).note||(l.stale?'stale — not confirmed recently':'')))+
+    cell('Last seen',d.last_seen?fmtDate(d.last_seen):'—',esc(((l.freshness||{}).days!=null?l.freshness.days+' days ago · ':'')+((l.freshness||{}).note||(l.stale?'stale — not confirmed recently':''))))+
     cell('Last checked (detail visit)',(l.freshness||{}).last_checked?fmtDate(l.freshness.last_checked):'—','date of the last successful detail-page visit — separate from search observation; very old rows may carry a legacy scan date')+
     cell('Last price change',d.last_updated?fmtDate(d.last_updated):'—')+
     '</div>'+(l.status_label?'<div style="margin-top:10px"><span class="pbadge '+(l.status_label==='NEW ON MARKET'?'new':(l.status_label==='NEWLY DISCOVERED'?'newdisc':'updated'))+'">'+esc(l.status_label)+'</span></div>':'')+'</div>';
