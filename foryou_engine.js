@@ -939,7 +939,10 @@
      opportunity = high personal fit (gate 55) with a negotiation gap, smallest
      gap first; within-budget rows and rows below the gate get 999 (last). The
      similar mode gates on FEASIBILITY first (feasRank), so a high similarity
-     can never hide financial infeasibility. */
+     can never hide financial infeasibility. The combined mode ranks ONLY
+     documented scores (0.55*personal + 0.45*financial); rows without one
+     (insufficient_information -> combined null) sort LAST — no synthetic
+     personal-only proxy. */
   function rankIds(fits, ids, mode) {
     function keyFor(id) {
       var fit = fits[id] || {};
@@ -962,7 +965,8 @@
           ? fit.similar.sim : 0;
         return [feasRank(ff), -sim, -p];
       }
-      return [-(c === null || c === undefined ? p * 0.5 : c), -p];   // combined
+      if (c === null || c === undefined) return [Infinity, -p];     // combined: no affordability assessment -> last (never a proxy score)
+      return [-c, -p];                                              // combined: documented 0.55*personal + 0.45*financial only
     }
     return ids.slice().sort(function (i, j) { return cmpKeys(keyFor(i), keyFor(j)); });
   }
@@ -976,7 +980,8 @@
      Returns {prefs_mods (effective), fits: {id: {personal, financial, combined,
      similar}}, ranked: {combined, personal, financial, opportunity, similar}}.
      combined = round(0.55*personal + 0.45*financial, 1) (foryou_entry) when
-     the financial score is known, else null. */
+     the financial score is known, else null; the combined ranking orders
+     those null rows last (never a 0.5*personal proxy). */
   /* --- P1 strict fail-closed eligibility (schema v2, 4 Dec) ----------------
      Missing mandatory metadata REJECTS an entry — no implicit legacy
      acceptance. Allowlist checks only (never substring matching). */
