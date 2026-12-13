@@ -573,7 +573,7 @@ function latestChange(l){
 /* ---------------- filtering (profile × quick × more, group-aware) ---------------- */
 // filters evaluated over EVERY member ad of a likely group, so a secondary ad's
 // signal never hides the property card
-const MEMBER_FILTERS=['newmarket','newdisc','updated','reduced','increased','shortlisted','reviewed'];
+const MEMBER_FILTERS=['newmarket','newdisc','updated','reduced','increased','shortlisted','reviewed','dismissed'];
 function rowMatches(l,filter,rev){
   const label=l.status_label||'';
   switch(filter){
@@ -694,7 +694,7 @@ const FY_PREFS_KEY='houseTracker.foryouPrefs.v2';
 const FY_SEED_ADS=['1120101887','1121023524','1121033535','1120126978'];
 const FY_REASONS={
   shortlist:{light:'Excellent light',corner:'Corner',layout:'Spacious layout',floor:'Good floor level',location:'Great location',price:'Attractive price',renovation_potential:'Renovation potential',balconies:'Large balconies'},
-  dismiss:{floor:'Floor too low',light:'Poor lighting',layout:'Poor layout',size:'Too small',location:'Poor location',price:'Too expensive',renovation:'Excessive renovation',condition:'Poor building condition'}
+  dismissed:{floor:'Floor too low',light:'Poor lighting',layout:'Poor layout',size:'Too small',location:'Poor location',price:'Too expensive',renovation:'Excessive renovation',condition:'Poor building condition'}
 };
 const FY_FACTOR_LABELS={floor:'Floor level',lighting:'Natural light',corner:'Corner position',outlook:'Outlook / openness',size:'Size',layout:'Layout',bedrooms:'Bedrooms',location:'Location',elevator:'Elevator',balconies:'Balconies'};
 let FY={fits:null,ranked:null,prefsMod:{},payload:null,entries:{},err:null,contract:null,open:{}};
