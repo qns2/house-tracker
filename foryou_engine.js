@@ -64,7 +64,7 @@
   // stay out of Personal Fit.
   var REASON_FACTOR = {
     light: 'lighting', corner: 'corner', layout: 'layout', floor: 'floor',
-    location: 'location', balconies: 'balconies',
+    location: 'location', balconies: 'balconies', size: 'size',
   };
 
   // The buyer's four supplied observations are EXPLICIT seed votes
