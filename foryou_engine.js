@@ -308,25 +308,30 @@
         }
       }
       var rs = rec.reasons || [];
-      var voted = false;   // neutral states cast nothing and must not arm
+      var decided = (rec.state === 'shortlist' || rec.state === 'dismissed');
       if (rec.state === 'shortlist') {
         rs.forEach(function (r) {
-          if (REASON_FACTOR[r]) { addVote('shortlist', r, key); voted = true; }
+          if (REASON_FACTOR[r]) { addVote('shortlist', r, key); }
         });
         // a reason_note alone is not a structured vote (learn_preferences)
       } else if (rec.state === 'dismissed') {
         // python keeps ALL dismiss reasons in the vote map (size/condition/
         // renovation/price too); only factor-mapped ones move weights later
-        rs.forEach(function (r) { addVote('dismiss', r, key); voted = true; });
+        rs.forEach(function (r) { addVote('dismiss', r, key); });
       }
       // collapse WITHIN this pass: mark the vote key as already voted, like
       // the seed guard above — a second review of another ad in the same
       // CONFIRMED group must not add its reasons too (one vote per property;
       // site review 12 Dec 2026: non-seed reviews never armed this guard).
-      // Arm ONLY when an actual vote was recorded: neutral states ('none',
-      // 'reviewed') must not consume the property slot — that would silently
-      // drop a later real vote on a partner ad (site review 14 Dec 2026)
-      if (voted) already[key] = 1;
+      // Arm on the DECISION (shortlist or dismissed), even when it cast no
+      // structured vote: a shortlist with only non-factor chips (price,
+      // renovation_potential) — or with no chips at all — has decided the
+      // property, so a later partner-ad review must not add factor votes for
+      // that same property (site review 14 Dec 2026: the guard armed only
+      // for factor-mapped shortlist reasons → duplicate property vote).
+      // Neutral states ('none', 'reviewed') are not decisions and still
+      // never arm — a real vote on a partner ad must keep counting.
+      if (decided) already[key] = 1;
     });
 
     var out = { shortlist: {}, dismiss: {}, prop: prop };
