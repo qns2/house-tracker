@@ -526,7 +526,7 @@
     var contRate = (a.contingency_rate !== undefined) ? a.contingency_rate : 0.10;
     var contFixed = (a.contingency_fixed !== undefined) ? a.contingency_fixed : 1500;
     return pyRound(price + acq.scenarios_eur.expected + scen.expected
-      + (scen.expected * contRate + contFixed));
+      + pyRound(scen.expected * contRate + contFixed));
   }
 
   /* financial_fit port for one snapshot entry. Uses the payload's frozen
