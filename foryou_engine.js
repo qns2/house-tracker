@@ -54,7 +54,8 @@
   PERSONAL_FACTORS.forEach(function (f) { FACTOR_LABELS[f[0]] = f[2]; });
 
   // learn_preferences caps: adjusted weights move at most MAX_DELTA (as a
-  // fraction) and only after MIN_VOTES distinct vote keys (properties).
+  // fraction), directionally (shortlists up, dismissals down), and only after
+  // MIN_VOTES net same-direction vote keys (properties).
   var MAX_DELTA = 0.20;
   var MIN_VOTES = 2;
 
@@ -334,30 +335,36 @@
   }
 
   /* computePrefs(votes) — the stats half of learn_preferences: per factor,
-     n = distinct vote keys ACROSS shortlist+dismiss (a factor mentioned on
-     either side carries evidence); n >= MIN_VOTES lifts the weight by
-     min(MAX_DELTA, 0.10*n), otherwise no adjustment. Returns the python prefs
+     n = SIGNED net of distinct vote keys (shortlist counts +, dismiss −);
+     |n| >= MIN_VOTES moves the weight directionally by
+     min(MAX_DELTA, 0.10*|n|) — up for net shortlists, down for net
+     dismissals — otherwise no adjustment. Returns the python prefs
      shape {version, use_case, learned:{factor_mods, detail}, votes}. */
   function computePrefs(votes) {
     votes = votes || { shortlist: {}, dismiss: {} };
-    var sideOf = {};
+    // directional net evidence (site review 14 Dec 2026): shortlist reasons
+    // push a factor weight UP, dismissal reasons push it DOWN — mixed votes
+    // cancel (net, learn_preferences parity): dismissing 'Floor too low' must
+    // never RAISE the floor weight
+    var netOf = {};
     ['shortlist', 'dismiss'].forEach(function (side) {
+      var sign = (side === 'shortlist') ? 1 : -1;
       var v = votes[side] || {};
       Object.keys(v).forEach(function (r) {
         var f = REASON_FACTOR[r];
         if (!f) return;                       // non-factor chip: never moves weights
-        sideOf[f] = (sideOf[f] || 0) + _keysOf(v[r]).length;
+        netOf[f] = (netOf[f] || 0) + sign * _keysOf(v[r]).length;
       });
     });
     var learned = {};
-    Object.keys(sideOf).forEach(function (f) {
-      var n = sideOf[f];
-      if (n < state.minVotes) {
+    Object.keys(netOf).forEach(function (f) {
+      var n = netOf[f];
+      if (Math.abs(n) < state.minVotes) {
         learned[f] = { weight_mod: 1.0, votes: n, note: 'insufficient evidence — no adjustment' };
         return;
       }
-      var delta = Math.min(state.maxDelta, 0.10 * n);   // learn_preferences caps
-      learned[f] = { weight_mod: pyRound(1.0 + delta, 3), votes: n };
+      var delta = Math.min(state.maxDelta, 0.10 * Math.abs(n));   // learn_preferences caps
+      learned[f] = { weight_mod: pyRound(n > 0 ? 1.0 + delta : 1.0 - delta, 3), votes: n };
     });
     var mods = {};
     Object.keys(learned).forEach(function (f) { mods[f] = learned[f].weight_mod; });

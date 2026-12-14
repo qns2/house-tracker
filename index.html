@@ -406,7 +406,7 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=92df5acb"></script>
+<script src="foryou_engine.js?v=e9b3348b"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
@@ -839,7 +839,7 @@ function openForYouPrefs(){
       +'<input type="number" step="0.05" min="0.2" max="3" value="'+(ed!=null?ed:learned)+'" onchange="fySetEdit(\''+k+'\',this.value)"></div>';
   }).join('');
   openShell('<div class="msec"><h3>For You — learned preferences</h3>'
-    +'<p style="font-size:13px;color:var(--muted)">Base weights live in the tracker engine; your shortlist/dismissal reasons adjust them (capped at ×1.2, needing ≥2 distinct properties). The buyer\u2019s four given observations are seeded as explicit feedback. Manual multipliers always override learned ones.</p>'
+    +'<p style="font-size:13px;color:var(--muted)">Base weights live in the tracker engine; your shortlist/dismissal reasons adjust them directionally (shortlisted factors rise, dismissed ones fall; capped ×0.8–×1.2, needing ≥2 net same-direction properties). The buyer\u2019s four given observations are seeded as explicit feedback. Manual multipliers always override learned ones.</p>'
     +'<div class="kv">'+rows+'</div>'
     +'<div style="display:flex;gap:10px;margin-top:14px"><button class="act primary" onclick="fyResetEdits()">Reset to learned</button>'
     +'<button class="act" onclick="closeModal()">Done</button></div></div>');
