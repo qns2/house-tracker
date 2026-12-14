@@ -406,7 +406,7 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=a5f6704e"></script>
+<script src="foryou_engine.js?v=bb59c1fc"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
@@ -866,6 +866,11 @@ function render(onDone){
   const t0=performance.now();
   const rev=reviews();
   const list=currentList();
+  // validate the persisted sort for the ACTIVE profile BEFORE sorting — a
+  // stale sort from the previous profile must not drive this render's order
+  if(ui.profile!=='foryou'&&/^foryou_/.test(ui.sort||'')){ui.sort='score';document.getElementById('sort').value='score';}
+  if(ui.profile!=='D_rent_2br'&&ui.sort==='alsos_first'){ui.sort='score';document.getElementById('sort').value='score';}
+  if(ui.profile!=='E_rent_marousi_2br'&&ui.sort==='cityhall_first'){ui.sort='score';document.getElementById('sort').value='score';}
   sortList(list);
   // counts per quick filter: within the CURRENT PROFILE, ignoring the search term
   // (deliberate — counts show how much each filter holds before you commit to it)
@@ -894,9 +899,8 @@ function render(onDone){
   document.querySelectorAll('.fy-opt').forEach(o=>{o.hidden=ui.profile!=='foryou';});
   document.querySelectorAll('.d-opt').forEach(o=>{o.hidden=ui.profile!=='D_rent_2br';});
   document.querySelectorAll('.e-opt').forEach(o=>{o.hidden=ui.profile!=='E_rent_marousi_2br';});
-  if(ui.profile!=='foryou'&&/^foryou_/.test(ui.sort||'')){ui.sort='score';document.getElementById('sort').value='score';}
-  if(ui.profile!=='D_rent_2br'&&ui.sort==='alsos_first'){ui.sort='score';document.getElementById('sort').value='score';}
-  if(ui.profile!=='E_rent_marousi_2br'&&ui.sort==='cityhall_first'){ui.sort='score';document.getElementById('sort').value='score';}
+  // sort validation now runs BEFORE sortList above (site review 14 Dec 2026:
+  // the first render after a profile switch sorted by the stale criterion)
   document.getElementById('searchClear').style.display=ui.search?'':'none';
   // active filter chips
   const chips=[];
@@ -1093,7 +1097,7 @@ function cardHtml(l,rev){
     const gp=l.group_pricing||{};
     grp='<div class="grp-box"><b>'+g.n_ads+' advertisements — '+
       (g.level==='confirmed'?'confirmed duplicate group (strong-evidence standard)':'likely duplicate group')+
-      (g.similarity_pct!=null?' <span class="u">(similarity '+g.similarity_pct+'%)</span>':'')+'</b>'
+      (g.similarity_pct!=null?' <span class="u">(similarity '+esc(g.similarity_pct)+'%)</span>':'')+'</b>'
       +(l.price_effective!=null&&l.price_effective!==l.price_eur?'<span class="num">ranks at <b>'+money(l.price_effective)+'</b> ('+(l.group.level==='confirmed'?'confirmed-group low — this ad is the same verified property':'this ad has no own ask — the likely group\u2019s unverified low stands in (a lead, not a fact)')+')</span>':'')
       +(pr.length>1?'<span class="num">'+money(Math.min.apply(null,pr))+'–'+money(Math.max.apply(null,pr))+' range</span>':'')
       +(gp.stale_excluded?'<span class="note">'+gp.stale_excluded+(gp.stale_excluded===1?' stale ad':' stale ads')+' excluded from the effective price</span>':'')

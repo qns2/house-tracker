@@ -961,7 +961,10 @@
       if (mode === 'personal') return [-p, -(f || 0)];
       if (mode === 'financial') return [-(f === null || f === undefined ? -1 : f), -p];
       if (mode === 'opportunity') {
-        var mo = (ff.max_affordable_offer || {}).low;
+        // the strip shows the EXPECTED-scenario discount (required_discount /
+        // max_affordable_offer.expected); the sort must agree with what the
+        // UI tells the buyer (site review 14 Dec 2026)
+        var mo = (ff.max_affordable_offer || {}).expected;
         var asking = ff.asking_price || 0;
         var gap = (!mo || !asking || ff.feasibility === 'within_budget') ? 999.0
           : Math.max(0.0, (asking - mo) / asking * 100.0);
