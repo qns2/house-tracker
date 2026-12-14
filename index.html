@@ -834,9 +834,11 @@ function openForYouPrefs(){
   const fe=FY.prefsMod||{};const edits=fyEdits();
   const rows=Object.keys(FY_FACTOR_LABELS).map(k=>{
     const learned=fe[k]!=null?fe[k]:1.0;const ed=edits[k];
+    // ed/learned flow from localStorage prefs and learned mods — never trust
+    // them raw in innerHTML (site review 14 Dec: stored-XSS escape fix)
     return '<div class="fy-prow"><label>'+esc(FY_FACTOR_LABELS[k])+'</label>'
-      +'<span class="u">weight ×'+(ed!=null?ed:learned)+(ed!=null?' (manual)':' (learned)')+'</span>'
-      +'<input type="number" step="0.05" min="0.2" max="3" value="'+(ed!=null?ed:learned)+'" onchange="fySetEdit(\''+k+'\',this.value)"></div>';
+      +'<span class="u">weight ×'+esc(ed!=null?ed:learned)+(ed!=null?' (manual)':' (learned)')+'</span>'
+      +'<input type="number" step="0.05" min="0.2" max="3" value="'+esc(ed!=null?ed:learned)+'" onchange="fySetEdit(\''+k+'\',this.value)"></div>';
   }).join('');
   openShell('<div class="msec"><h3>For You — learned preferences</h3>'
     +'<p style="font-size:13px;color:var(--muted)">Base weights live in the tracker engine; your shortlist/dismissal reasons adjust them directionally (shortlisted factors rise, dismissed ones fall; capped ×0.8–×1.2, needing ≥2 net same-direction properties). The buyer\u2019s four given observations are seeded as explicit feedback. Manual multipliers always override learned ones.</p>'
