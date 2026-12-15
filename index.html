@@ -475,20 +475,29 @@ async function loadAll(){
     // content-hashed at publish time and the SAME hash is stamped into
     // api/meta.dataset_version. On mismatch a cached tab is running old scoring
     // logic against new data — reload once (guard flag prevents loops).
-    let staleEngine=false;
+    let staleEngine=false,staleFlagLost=false;
+    /* sessionStorage itself can throw (lockdown privacy mode / sandboxed
+       context): the old raw property access aborted the whole guard inside the
+       catch and silently skipped the version check. Safe accessors keep the
+       branches evaluated, and the reload is only taken when its one-shot flag
+       could be persisted (otherwise a retry loop would be unbounded — boot
+       with the visible warning below instead). */
     (function(){
+      const ssGet=k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}};
+      const ssSet=(k,v)=>{try{sessionStorage.setItem(k,v);return true;}catch(e){return false;}};
       try{
         const m=document.querySelector('script[src*="foryou_engine.js"]');
         const pageV=(m&&m.src.split('v=')[1]||'').split('&')[0];
         const dataV=meta.dataset_version;
-        if(dataV&&pageV&&dataV!==pageV&&!sessionStorage.__vReloaded){
-          staleEngine=true;sessionStorage.__vReloaded='1';location.reload();
-        }else if(!dataV&&!sessionStorage.__vReloadedU){
+        if(dataV&&pageV&&dataV!==pageV&&!ssGet('__vReloaded')){
+          if(ssSet('__vReloaded','1')){staleEngine=true;location.reload();}
+          else staleFlagLost=true;  // retry cannot be bounded here; warn below
+        }else if(!dataV&&!ssGet('__vReloadedU')){
           // meta unreachable/invalid → the .catch leaves no dataset_version and
           // the branch above silently passed on an UNVERIFIED pairing. Retry once
           // against the fresh publish (own flag — second miss renders with the
           // visible unverified warning below; no loop).
-          staleEngine=true;sessionStorage.__vReloadedU='1';location.reload();
+          if(ssSet('__vReloadedU','1')){staleEngine=true;location.reload();}
         }
       }catch(e){}
     })();
@@ -500,6 +509,7 @@ async function loadAll(){
     buildSearchStrings();buildGroupIndex();
     let up=meta.last_scan_at?('Last data: <b>'+fmtDataFresh(meta.last_scan_at)+'</b> · daily refresh ~11:00 (Athens)'):'';
     if(!meta.dataset_version)up+=(up?'<br>':'')+'⚠ Engine/data version could not be verified (api/meta unavailable) — scoring may come from a stale cached engine.';
+    if(staleFlagLost)up+=(up?'<br>':'')+'⚠ Engine/data version mismatch detected but the bounded retry reload could not be armed (storage blocked) — scoring may come from a stale cached engine; refresh manually.';
     document.getElementById('freshness').innerHTML=up;
     document.getElementById('menuInfo').innerHTML='Data collection runs daily ~11:00 Athens time (scanner + detail refresh).<br>'+
       'This page reloads the snapshot — it never triggers a new collection.<br>'+
@@ -737,10 +747,20 @@ function migrateFyPrefs(){
     if(Object.keys(edits).length)break;
   }
   if(Object.keys(edits).length){
-    try{localStorage.setItem(FY_PREFS_KEY,JSON.stringify({version:2,edits:edits}));}catch(e){}
-    console.info('foryou prefs migrated from v1');
+    /* purge the legacy sources ONLY once the migrated record is PROVEN
+       persisted: a raw swallowed setItem followed by an unconditional purge
+       used to permanently delete the user's manual multipliers when the write
+       failed (quota full / private mode). Legacy keys are kept instead and the
+       migration simply re-runs on the next load. */
+    if(safeSet(FY_PREFS_KEY,JSON.stringify({version:2,edits:edits}))){
+      console.info('foryou prefs migrated from v1');
+      LEGACY.forEach(lk=>{try{localStorage.removeItem(lk);}catch(e){}});
+    }else{
+      toast(STOR_FAIL);  // legacy keys kept → migration retries on next load
+    }
+  }else{
+    LEGACY.forEach(lk=>{try{localStorage.removeItem(lk);}catch(e){}});  // invalid data must not resurrect
   }
-  LEGACY.forEach(lk=>{try{localStorage.removeItem(lk);}catch(e){}});  // invalid data must not resurrect
 }
 /* Load + validate the frozen snapshot; all scoring happens locally, synchronously */
 function fyValidate(p){
