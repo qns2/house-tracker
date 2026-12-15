@@ -406,7 +406,7 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=4ed9fb95"></script>
+<script src="foryou_engine.js?v=97def11b"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
@@ -775,9 +775,33 @@ function fyBoot(force){
   migrateFyPrefs();   // legacy prefs migrate BEFORE any edits read (idempotent)
   if(!force&&FY.payload&&FY.fits)return;
   FY.err='loading';FY.fits=FY.fits||{};FY.ranked=FY.ranked||{};
-  fetch('api/foryou.json').then(r=>{if(!r.ok)throw new Error(String(r.status));return r.json();})
+  // Freshness (site review 15 Dec 2026): meta.dataset_version is the ENGINE
+  // sha8 — a data-only daily refresh changes nothing it can detect, so a
+  // browser with yesterday's api/foryou.json in cache kept scoring stale data
+  // with the current engine. The publish now stamps data_version (a hash of
+  // the frozen listings payload) into BOTH api/meta and the snapshot itself:
+  // the fetch is cache-busted with ?v=<data_version> (a data refresh is a NEW
+  // url, so a cached body of the old data can never be reused) and the
+  // returned snapshot's own stamp is checked against meta — a persisted
+  // mismatch refetches once with a unique &t and otherwise boots WITH a
+  // visible warning, never silently.
+  const dv=(meta&&meta.data_version)||null;
+  const bust=dv?encodeURIComponent(String(dv)):String(Date.now());  // stamp absent (api/meta unavailable) → cannot cross-check → always fetch fresh
+  fyLoadPayload('api/foryou.json?v='+bust,0);
+}
+function fyLoadPayload(url,attempt){
+  fetch(url).then(r=>{if(!r.ok)throw new Error(String(r.status));return r.json();})
   .then(p=>{
     if(!fyValidate(p))throw new Error('invalid payload');
+    const mv=(meta&&meta.data_version)||null,pv=p.data_version||null;
+    if(mv&&pv&&pv!==mv){
+      if(attempt<1){fyLoadPayload(url+'&t='+Date.now(),attempt+1);return;}
+      // stale copy persisted for the busted url → boot with it, visibly
+      console.warn('For You snapshot data_version',pv,'!= published',mv);
+      const fres=document.getElementById('freshness');
+      if(fres)fres.innerHTML+=(fres.innerHTML?'<br>':'')+
+        '⚠ For You snapshot did not refresh to the published data version — rankings may be stale; reload the page.';
+    }
     FY.payload=p;FY.entries={};p.entries.forEach(e=>{FY.entries[e.id]=e;});
     FY.err=null;fyRecompute();render();
   })

@@ -262,6 +262,17 @@
     if (entries) state.entriesIndex = buildIndex(entries);
     var index = state.entriesIndex || {};
     reviews = reviews || {};
+    /* Site review 15 Dec 2026: only reviews of ads PRESENT in the operational
+       snapshot may cast votes. voteKey falls back to the raw ad id for ads
+       outside the index, so reason chips recorded on rental-profile (D/E)
+       listings leaked into the purchase-profile factor weights. Similarity
+       already drops out-of-snapshot favorites (computeSimilar: 'favorite
+       outside snapshot: skip') — the vote map must not absorb them either. */
+    var snapReviews = {};
+    Object.keys(reviews).forEach(function (rid) {
+      if (index[rid] !== undefined) snapReviews[rid] = reviews[rid];
+    });
+    reviews = snapReviews;
     var seeds = state.seeds || {};
     var seedSL = seeds.shortlist || {}, seedDM = seeds.dismiss || {};
 
@@ -1029,6 +1040,13 @@
     var v = payload.schema_version || (payload.version >= 2 ? null : 1);
     if (v !== 2) throw new Error("incompatible snapshot schema: "
       + JSON.stringify(v) + " — the browser refuses to recommend on unverifiable inputs");
+    /* Site review 15 Dec 2026: schema_version alone is not the browser
+       contract — fyValidate refuses any payload not GENERATED for this
+       consumer; a direct engine call must refuse the same snapshots instead of
+       silently scoring a foreign consumer's file. */
+    if (payload.generated_for !== 'browser-engine') throw new Error(
+      "incompatible snapshot consumer: " + JSON.stringify(payload.generated_for)
+      + " — only browser-engine snapshots may be scored");
   }
 
   function computeAll(reviews, prefsEdits, entries, payload) {
