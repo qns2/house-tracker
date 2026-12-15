@@ -467,7 +467,12 @@ async function loadAll(){
     const t0=performance.now();
     const[lRes,mRes,xRes]=await Promise.all([
       fetch('api/listings').then(r=>r.json()),
-      fetch('api/meta').then(r=>r.json()).catch(()=>({})),
+      // api/meta is the freshness REFERENCE for every fyBoot cross-check
+      // (site review 15 Dec 2026): if cache serves an old meta, fyBoot builds
+      // the SAME stale api/foryou.json?v= url and compares two equal stale
+      // stamps — the guard fails open. The reference itself must come fresh
+      // every load: ?t bust + no-store bypass the browser HTTP cache.
+      fetch('api/meta?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).catch(()=>({})),
       fetch('api/cross_portal.json').then(r=>r.json()).catch(()=>({refs:{}}))
     ]);
     allListings=lRes;meta=mRes||{};XREF=xRes||{refs:{}};window.__loadedAt=new Date();
@@ -475,7 +480,7 @@ async function loadAll(){
     // content-hashed at publish time and the SAME hash is stamped into
     // api/meta.dataset_version. On mismatch a cached tab is running old scoring
     // logic against new data — reload once (guard flag prevents loops).
-    let staleEngine=false,staleFlagLost=false;
+    let staleEngine=false,staleFlagLost=false,staleStill=false;
     /* sessionStorage itself can throw (lockdown privacy mode / sandboxed
        context): the old raw property access aborted the whole guard inside the
        catch and silently skipped the version check. Safe accessors keep the
@@ -489,9 +494,16 @@ async function loadAll(){
         const m=document.querySelector('script[src*="foryou_engine.js"]');
         const pageV=(m&&m.src.split('v=')[1]||'').split('&')[0];
         const dataV=meta.dataset_version;
-        if(dataV&&pageV&&dataV!==pageV&&!ssGet('__vReloaded')){
+        const mismatch=dataV&&pageV&&dataV!==pageV;
+        if(mismatch&&!ssGet('__vReloaded')){
           if(ssSet('__vReloaded','1')){staleEngine=true;location.reload();}
           else staleFlagLost=true;  // retry cannot be bounded here; warn below
+        }else if(mismatch){
+          // one-shot reload taken yet a stale pairing SURVIVED reload #2: the
+          // browser/CDN keeps serving the old engine. Bounded — boot and let the
+          // visible stale warning below tell the user instead of failing silent
+          // (site review 15 Dec 2026: silent boot of a stale engine).
+          staleStill=true;
         }else if(!dataV&&!ssGet('__vReloadedU')){
           // meta unreachable/invalid → the .catch leaves no dataset_version and
           // the branch above silently passed on an UNVERIFIED pairing. Retry once
@@ -510,6 +522,7 @@ async function loadAll(){
     let up=meta.last_scan_at?('Last data: <b>'+fmtDataFresh(meta.last_scan_at)+'</b> · daily refresh ~11:00 (Athens)'):'';
     if(!meta.dataset_version)up+=(up?'<br>':'')+'⚠ Engine/data version could not be verified (api/meta unavailable) — scoring may come from a stale cached engine.';
     if(staleFlagLost)up+=(up?'<br>':'')+'⚠ Engine/data version mismatch detected but the bounded retry reload could not be armed (storage blocked) — scoring may come from a stale cached engine; refresh manually.';
+    if(staleStill)up+=(up?'<br>':'')+'⚠ Engine/data version mismatch persists after the automatic reload (browser still served the stale engine) — scoring may come from a stale cached engine; hard-refresh the page (Ctrl+Shift+R).';
     document.getElementById('freshness').innerHTML=up;
     document.getElementById('menuInfo').innerHTML='Data collection runs daily ~11:00 Athens time (scanner + detail refresh).<br>'+
       'This page reloads the snapshot — it never triggers a new collection.<br>'+
@@ -690,8 +703,8 @@ function sortList(list){
       case'change_recent':return new Date(changeDate(b))-new Date(changeDate(a));
       case'price_asc':return effPrice(a)-effPrice(b);
       case'price_desc':{const pa=effPrice(a),pb=effPrice(b);if((pa>=1e9)!==(pb>=1e9))return pa>=1e9?1:-1;return pb-pa;}
+      case'pps_desc':{const qa=pps(a),qb=pps(b);if((qa>=1e9)!==(qb>=1e9))return qa>=1e9?1:-1;return qb-qa;}  // sentinel: missing price/size must not sort to the top
       case'pps_asc':return pps(a)-pps(b);
-      case'pps_desc':return pps(b)-pps(a);
       case'size_desc':return (b.size_sqm||0)-(a.size_sqm||0);
       case'newest':return dateOf(b).localeCompare(dateOf(a));
       case'alsos_first':return (b.alsos_near?1:0)-(a.alsos_near?1:0)   // park-adjacent ads first (D profile)
@@ -779,7 +792,7 @@ function fyBoot(force){
   // sha8 — a data-only daily refresh changes nothing it can detect, so a
   // browser with yesterday's api/foryou.json in cache kept scoring stale data
   // with the current engine. The publish now stamps data_version (a hash of
-  // the frozen listings payload) into BOTH api/meta and the snapshot itself:
+  // the frozen For You payload) into BOTH api/meta and the snapshot itself:
   // the fetch is cache-busted with ?v=<data_version> (a data refresh is a NEW
   // url, so a cached body of the old data can never be reused) and the
   // returned snapshot's own stamp is checked against meta — a persisted
