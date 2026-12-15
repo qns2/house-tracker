@@ -457,6 +457,8 @@ function fmtDataFresh(iso){
   return fmtDate(iso);
 }
 function reviews(){try{return JSON.parse(localStorage.getItem(REV_KEY))||{}}catch(e){return{}}}
+function safeSet(key,val){try{localStorage.setItem(key,val);return true}catch(e){return false}}  // quota/private-mode writes must not throw
+const STOR_FAIL='⚠ NOT saved — storage unavailable (private mode or quota full)';
 
 /* ---------------- data load ---------------- */
 let XREF={generated_at:null,refs:{}};   // cross-portal duplicate leads (annotation-only sidecar)
@@ -481,6 +483,12 @@ async function loadAll(){
         const dataV=meta.dataset_version;
         if(dataV&&pageV&&dataV!==pageV&&!sessionStorage.__vReloaded){
           staleEngine=true;sessionStorage.__vReloaded='1';location.reload();
+        }else if(!dataV&&!sessionStorage.__vReloadedU){
+          // meta unreachable/invalid → the .catch leaves no dataset_version and
+          // the branch above silently passed on an UNVERIFIED pairing. Retry once
+          // against the fresh publish (own flag — second miss renders with the
+          // visible unverified warning below; no loop).
+          staleEngine=true;sessionStorage.__vReloadedU='1';location.reload();
         }
       }catch(e){}
     })();
@@ -490,7 +498,8 @@ async function loadAll(){
     if(staleEngine)return;
     fyBoot();
     buildSearchStrings();buildGroupIndex();
-    const up=meta.last_scan_at?('Last data: <b>'+fmtDataFresh(meta.last_scan_at)+'</b> · daily refresh ~11:00 (Athens)'):'';
+    let up=meta.last_scan_at?('Last data: <b>'+fmtDataFresh(meta.last_scan_at)+'</b> · daily refresh ~11:00 (Athens)'):'';
+    if(!meta.dataset_version)up+=(up?'<br>':'')+'⚠ Engine/data version could not be verified (api/meta unavailable) — scoring may come from a stale cached engine.';
     document.getElementById('freshness').innerHTML=up;
     document.getElementById('menuInfo').innerHTML='Data collection runs daily ~11:00 Athens time (scanner + detail refresh).<br>'+
       'This page reloads the snapshot — it never triggers a new collection.<br>'+
@@ -699,7 +708,7 @@ const FY_REASONS={
 const FY_FACTOR_LABELS={floor:'Floor level',lighting:'Natural light',corner:'Corner position',outlook:'Outlook / openness',size:'Size',layout:'Layout',bedrooms:'Bedrooms',location:'Location',elevator:'Elevator',balconies:'Balconies'};
 let FY={fits:null,ranked:null,prefsMod:{},payload:null,entries:{},err:null,open:{}};
 function fyEdits(){try{const p=JSON.parse(localStorage.getItem(FY_PREFS_KEY))||{};return p.edits||{}}catch(e){return{}}}
-function fySaveEdits(edits){localStorage.setItem(FY_PREFS_KEY,JSON.stringify({version:2,edits:edits}));}
+function fySaveEdits(edits){return safeSet(FY_PREFS_KEY,JSON.stringify({version:2,edits:edits}));}  // returns true=persisted; callers surface STOR_FAIL on false
 /* P1-B one-time migration: legacy preference multipliers
    ('houseTracker.foryouPrefs.v1' / 'houseTracker.foryouPrefs') move into the
    versioned FY_PREFS_KEY record exactly once. An existing VALID v2 record is
@@ -795,10 +804,10 @@ function setReviewReason(id,key){
   rev[id]={state:state,note:cur.note||'',at:cur.at||new Date().toISOString(),
            snap:cur.snap||{price:''},reasons:rs,reason_note:cur.reason_note||''};
   if(!rs.length)delete rev[id].reasons;
-  localStorage.setItem(REV_KEY,JSON.stringify(rev));
+  const saved=safeSet(REV_KEY,JSON.stringify(rev));
   fyRefresh();
   refreshAfterReview(id);
-  toast('Preference saved — For You ranking updated');
+  toast(saved?'Preference saved — For You ranking updated':STOR_FAIL);
 }
 function setReviewOtherNote(id){
   const rev=reviews();const cur=rev[id]||{};
@@ -810,7 +819,7 @@ function setReviewOtherNote(id){
            snap:cur.snap||{price:''},reasons:cur.reasons||[],reason_note:String(v).slice(0,200)};
   if(!rev[id].reasons.length)delete rev[id].reasons;
   if(!rev[id].reason_note)delete rev[id].reason_note;
-  localStorage.setItem(REV_KEY,JSON.stringify(rev));
+  if(!safeSet(REV_KEY,JSON.stringify(rev)))toast(STOR_FAIL);
   fyRefresh();refreshAfterReview(id);
 }
 function fyChips(l,rv){
@@ -846,8 +855,8 @@ function openForYouPrefs(){
     +'<div style="display:flex;gap:10px;margin-top:14px"><button class="act primary" onclick="fyResetEdits()">Reset to learned</button>'
     +'<button class="act" onclick="closeModal()">Done</button></div></div>');
 }
-function fySetEdit(k,v){const e=fyEdits();const n=+v;if(!Number.isFinite(n)||n<=0.1||n>3){delete e[k];}else{e[k]=Math.round(n*100)/100;}fySaveEdits(e);fyRefresh();toast('Preference multiplier ×'+(e[k]||'reset')+' applied');}
-function fyResetEdits(){fySaveEdits({});fyRefresh();closeModal();toast('For You preferences reset to learned weights');}
+function fySetEdit(k,v){const e=fyEdits();const n=+v;if(!Number.isFinite(n)||n<=0.1||n>3){delete e[k];}else{e[k]=Math.round(n*100)/100;}if(!fySaveEdits(e))toast(STOR_FAIL);else toast('Preference multiplier ×'+(e[k]||'reset')+' applied');fyRefresh();}
+function fyResetEdits(){if(!fySaveEdits({}))toast(STOR_FAIL);else toast('For You preferences reset to learned weights');fyRefresh();closeModal();}
 function openShell(html){
   modalToken++;  // invalidate any in-flight detail fetch (token check in openModal), same guard as openGroup
   // Use the SAME lifecycle as openModal (P0 fix): the .open class drives
@@ -1262,12 +1271,13 @@ function setReview(id,state){
   const rs=(cur.reasons||[]).filter(k=>allowed.indexOf(k)>=0);
   if(rs.length)rev[id].reasons=rs;
   if(cur.reason_note&&allowed.length)rev[id].reason_note=cur.reason_note;
-  localStorage.setItem(REV_KEY,JSON.stringify(rev));
+  const saved=safeSet(REV_KEY,JSON.stringify(rev));
   if(rev[id].state==='shortlist'||rev[id].state==='dismissed'){FYUI_OPEN[id]=true;}
   fyRefresh();
   refreshAfterReview(id);
   const after=reviews()[id]||{};
-  if(after.state==='shortlist')toast('★ Shortlisted');
+  if(!saved)toast(STOR_FAIL);
+  else if(after.state==='shortlist')toast('★ Shortlisted');
   else if(after.state==='reviewed')toast('✓ Marked reviewed');
   else if(after.state==='dismissed')toast('✗ Dismissed — undo it any time under More · Dismissed');
   else toast('Review state cleared');
@@ -1283,7 +1293,7 @@ function addNote(id){
            reasons:cur.reasons||[],reason_note:cur.reason_note||''};
   if(!rev[id].reasons||!rev[id].reasons.length)delete rev[id].reasons;
   if(!rev[id].reason_note)delete rev[id].reason_note;
-  localStorage.setItem(REV_KEY,JSON.stringify(rev));
+  if(!safeSet(REV_KEY,JSON.stringify(rev)))toast(STOR_FAIL);
   fyRefresh();refreshAfterReview(id);   // note text stays local; counts unchanged
 }
 function refreshAfterReview(id){
@@ -1728,7 +1738,7 @@ document.getElementById('importFile').addEventListener('change',e=>{
           const v=+parsed.fy_prefs.edits[k];
           if(Number.isFinite(v)&&v>0.1&&v<=3&&FY_FACTOR_LABELS[k])ve[k]=Math.round(v*100)/100;else bad++;
         }
-        if(Object.keys(ve).length){fySaveEdits(ve);toast('Preference multipliers imported');}
+        if(Object.keys(ve).length){if(!fySaveEdits(ve))toast(STOR_FAIL);else toast('Preference multipliers imported');}
         else if(bad)toast('Preference multipliers in the file were invalid — ignored');
       }
       const VALID_STATES=['shortlist','reviewed','dismissed','none'];
@@ -1757,9 +1767,9 @@ document.getElementById('importFile').addEventListener('change',e=>{
         if(!clean[k].note&&cur.note){clean[k].note=cur.note;notesKept++;}
         rev[k]=clean[k];
       }
-      localStorage.setItem(REV_KEY,JSON.stringify(rev));
+      const saved=safeSet(REV_KEY,JSON.stringify(rev));
       fyRecompute();render();   // imported reviews/dismissal reasons + pref multipliers affect recommendations immediately (sync)
-      toast('Imported '+imported+' decision(s)'+(notesKept?' ('+notesKept+' notes kept)':'')+(skipped?' · skipped '+skipped+' invalid':''));
+      toast(saved?'Imported '+imported+' decision(s)'+(notesKept?' ('+notesKept+' notes kept)':'')+(skipped?' · skipped '+skipped+' invalid':''):STOR_FAIL);
     }catch(err){alert('Import failed: '+err.message+' — no changes were made.')}
   };
   rd.readAsText(f);
