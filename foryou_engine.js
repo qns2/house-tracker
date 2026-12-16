@@ -829,7 +829,12 @@
     }
     var dv = (votes && votes.dismiss) || {};
     Object.keys(dv).forEach(trackDismiss);          // dismissed keys = reasons
+    // site review 16 Dec 2026: same snapshot guard computeVotes applies — only
+    // reviews of ads PRESENT in the operational snapshot may contribute
+    // dismissal factors. A rental-profile (D/E) dismissal must not penalize
+    // purchase candidates through the similarity score.
     Object.keys(reviews).forEach(function (rid) {
+      if (index[rid] === undefined) return;
       var rec = reviews[rid];
       if (rec && typeof rec === 'object' && rec.state === 'dismissed') {
         (rec.reasons || []).forEach(trackDismiss);
