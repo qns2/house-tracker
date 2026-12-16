@@ -814,6 +814,16 @@ function fyLoadPayload(url,attempt){
       const fres=document.getElementById('freshness');
       if(fres)fres.innerHTML+=(fres.innerHTML?'<br>':'')+
         '⚠ For You snapshot did not refresh to the published data version — rankings may be stale; reload the page.';
+    }else if(!mv!==!pv){
+      // site review 16 Dec: a stamp on only ONE side cannot be cross-checked —
+      // never silently. meta data_version absent (api/meta unavailable → {} from
+      // the .catch, or a pre-stamp cached meta) or the snapshot carried no
+      // stamp: boot with the (fresh-fetched) payload but warn visibly, same
+      // doctrine as the unverified engine pairing above.
+      console.warn('For You data_version cannot be cross-checked:',pv?'api/meta stamp absent':'snapshot unstamped',pv,mv);
+      const fres=document.getElementById('freshness');
+      if(fres)fres.innerHTML+=(fres.innerHTML?'<br>':'')+
+        '⚠ For You data version could not be cross-checked ('+(pv?'api/meta unavailable':'snapshot carries no data_version stamp')+') — rankings may be stale; reload the page.';
     }
     FY.payload=p;FY.entries={};p.entries.forEach(e=>{FY.entries[e.id]=e;});
     FY.err=null;fyRecompute();render();
@@ -1767,7 +1777,14 @@ menuBtn.addEventListener('click',()=>{
 });
 document.addEventListener('click',e=>{if(!menuPop.contains(e.target)&&!menuBtn.contains(e.target)){menuPop.classList.remove('open');menuBtn.setAttribute('aria-expanded','false')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuPop.classList.contains('open')){menuPop.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');menuBtn.focus()}});
-document.getElementById('refreshBtn').addEventListener('click',()=>{menuPop.classList.remove('open');loadAll();fyBoot(true);toast('↻ Page data reloaded (no new collection)')});
+/* Site review 16 Dec: fyBoot(true) used to fire while loadAll()'s fetches were
+   still in flight, booting For You off the OLD meta — the bust url (?v=data_version)
+   was built from a stale reference and loadAll's own non-forced fyBoot() then
+   early-returned on the payload that stale boot had already stored, so a manual
+   refresh could keep STALE For You data. The forced boot WAITS for the reload;
+   loadAll never rejects (its body is fully try/caught) so the callback always
+   runs, and the toast now reports completion truthfully. */
+document.getElementById('refreshBtn').addEventListener('click',()=>{menuPop.classList.remove('open');loadAll().then(()=>{fyBoot(true);toast('↻ Page data reloaded (no new collection)')})});
 document.getElementById('exportBtn').addEventListener('click',()=>{
   // corrupt prefs (partial write / manual edit) must not kill the export;
   // handler already treats a missing store as fy=null
