@@ -442,8 +442,15 @@ function jsAttr(v){
 function pps(l){const p=l.is_rent?l.price_eur:(l.price_effective||l.price_eur);return (p&&l.size_sqm>0)?p/l.size_sqm:1e9}
 const effPrice=l=>l.price_effective||l.price_eur||1e9;
 function money(n){return (n!=null&&n!==0)?Number(n).toLocaleString('en-US')+' €':''}
-function fmtShort(iso){return iso?iso.slice(8,10)+'/'+iso.slice(5,7):'—'}
-function fmtDate(iso){if(!iso)return '—';const d=new Date(iso);return isNaN(d)?iso:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+/* fmtShort/fmtDate output is interpolated into .innerHTML at 9+ call sites
+   (card date line, group-modal rows, detail-modal cells, history rows) with no
+   per-site esc() — e.g. cell() at 1514 renders its v argument raw. A corrupted
+   api payload with a malformed date (dates.*, freshness.last_checked,
+   history.date) would otherwise execute as markup (site review 16 Dec, XSS
+   follow-up). Escape at the formatter: valid dates never contain specials, and
+   call sites that re-wrap in esc() only double-escape on corrupted data. */
+function fmtShort(iso){return iso?esc(iso.slice(8,10)+'/'+iso.slice(5,7)):'—'}
+function fmtDate(iso){if(!iso)return '—';const d=new Date(iso);return isNaN(d)?esc(iso):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
 function fmtDataFresh(iso){
   if(!iso)return 'unknown';
   const d=new Date(iso);if(isNaN(d))return iso;
