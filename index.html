@@ -473,7 +473,12 @@ async function loadAll(){
   try{
     const t0=performance.now();
     const[lRes,mRes,xRes]=await Promise.all([
-      fetch('api/listings').then(r=>r.json()),
+      // api/listings is the one fetch with NO .catch fallback: a non-2xx that
+      // carries a JSON body (e.g. a 500 error payload) would otherwise parse
+      // fine and be assigned to allListings as {error:...} — buildSearchStrings
+      // then iterates string keys and the grid renders garbage instead of the
+      // 'Data unavailable' notice (site review 21 Dec 2026). Reject on !r.ok.
+      fetch('api/listings').then(r=>{if(!r.ok)throw new Error('api/listings HTTP '+r.status);return r.json()}),
       // api/meta is the freshness REFERENCE for every fyBoot cross-check
       // (site review 15 Dec 2026): if cache serves an old meta, fyBoot builds
       // the SAME stale api/foryou.json?v= url and compares two equal stale
