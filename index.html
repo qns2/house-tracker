@@ -1185,7 +1185,7 @@ function cardHtml(l,rev){
       (g.similarity_pct!=null?' <span class="u">(similarity '+esc(g.similarity_pct)+'%)</span>':'')+'</b>'
       +(l.price_effective!=null&&l.price_effective!==l.price_eur?'<span class="num">ranks at <b>'+money(l.price_effective)+'</b> ('+(l.group.level==='confirmed'?'confirmed-group low — this ad is the same verified property':'this ad has no own ask — the likely group\u2019s unverified low stands in (a lead, not a fact)')+')</span>':'')
       +(pr.length>1?'<span class="num">'+money(Math.min.apply(null,pr))+'–'+money(Math.max.apply(null,pr))+' range</span>':'')
-      +(gp.stale_excluded?'<span class="note">'+gp.stale_excluded+(gp.stale_excluded===1?' stale ad':' stale ads')+' excluded from the effective price</span>':'')
+      +(gp.stale_excluded?'<span class="note">'+esc(gp.stale_excluded)+(gp.stale_excluded===1?' stale ad':' stale ads')+' excluded from the effective price</span>':'')
       +'<button class="act" style="min-height:34px;padding:5px 10px" onclick="openGroup(\''+jsAttr(g.property_id)+'\')" aria-label="Show all '+g.n_ads+' advertisements for this property">View all ads</button></div>';
   }else if(isPossible){
     grp='<div class="possible-chip">⚠ Possible duplicate — '+l.group.n_ads+' similar ads (unverified match; each ad stays listed separately)</div>';
@@ -1500,7 +1500,7 @@ function renderDetail(l){
     gpTxt='<div class="sub">'+((l.group&&l.group.level)==='confirmed'
       ?'Same property across '+gp.n_ads+' ads: '+rangeTxt+' — ranking uses the shared price ('+money(l.price_effective)+')'
       :'Likely duplicate group (unverified hypothesis) across '+gp.n_ads+' ads: '+rangeTxt+' — each ad is priced at its OWN asking price; the group\u2019s shared low '+money(gp.min_active_price)+' is a LEAD — an unverified same-property hypothesis, not a financial fact')
-      +(gp.stale_excluded?' · '+gp.stale_excluded+(gp.stale_excluded===1?' stale ad':' stale ads')+' excluded':'')+'</div>';
+      +(gp.stale_excluded?' · '+esc(gp.stale_excluded)+(gp.stale_excluded===1?' stale ad':' stale ads')+' excluded':'')+'</div>';
   }
   /* overview */
   const ppsVal=(l.price_eur&&l.size_sqm>0)?Math.round(l.price_eur/l.size_sqm):null;
@@ -1547,7 +1547,7 @@ function renderDetail(l){
     const arrow=h.direction==='down'?('<span class="mv-down">↓ '+Math.abs(h.change_eur||0).toLocaleString('en-US')+' € ('+Math.abs(h.pct_change||0).toFixed(1)+'%)</span>')
       :(h.direction==='up'?('<span class="mv-up">↑ '+Math.abs(h.change_eur||0).toLocaleString('en-US')+' € (+'+Math.abs(h.pct_change||0).toFixed(1)+'%)</span>'):'');
     return '<div class="hrow"><span class="d num">'+fmtDate(h.date)+'</span><span class="p num">'+money(h.price)+'</span>'+
-      '<span class="c">'+(h.direction==='first'?'first observed price':arrow)+((h.n_observations>1)?' ('+h.n_observations+' observations)':'')+'</span>'+
+      '<span class="c">'+(h.direction==='first'?'first observed price':arrow)+((h.n_observations>1)?' ('+esc(h.n_observations)+' observations)':'')+'</span>'+
       '<span class="src">asking price · this advertisement</span></div>';
   }).join(''):'<div class="empty" style="padding:18px">No dated price observations recorded for this advertisement.</div>';
   const prices=hist.map(h=>h.price).filter(Boolean);
