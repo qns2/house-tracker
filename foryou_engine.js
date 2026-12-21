@@ -404,15 +404,19 @@
      personal_fit line, incl. the evidence scaling — a 'claimed' factor earns
      0.75 of its weight, python line `got = w * q * EVIDENCE_WEIGHT.get(cls, 0)`);
      unknown quality is NEUTRAL and REPORTED, excluded from both sums.
-     score is coverage-weighted: min(1, avail / (0.60 * TOTAL_BASE_WEIGHTS))
-     so a row known on few factors cannot ride the unknown-excluded
-     denominator to an inflated score. TOTAL_BASE_WEIGHTS = sum of
-     available_weight across the entry's 10 snapshot factors. */
+     score is coverage-weighted: min(1, availBase / (0.60 * TOTAL_BASE_WEIGHTS))
+     where availBase accumulates the AVAILABLE_WEIGHT of known factors only —
+     at BASE weights, not applied w (a preference multiplier is emphasis on
+     evidence the row already has; it is not extra evidence, so it must not
+     grow the coverage numerator) — so a row known on few factors cannot ride
+     the unknown-excluded denominator to an inflated score.
+     TOTAL_BASE_WEIGHTS = sum of available_weight across the entry's 10
+     snapshot factors. */
   function personalFit(entry, mods) {
     mods = mods || {};
     var fcts = (entry && Array.isArray(entry.factors)) ? entry.factors : [];
     var factors = [], unknown = [];
-    var earned = 0, avail = 0, known = 0, totalBase = 0;
+    var earned = 0, avail = 0, availBase = 0, known = 0, totalBase = 0;
     fcts.forEach(function (f) { totalBase += (f.available_weight || 0); });
 
     fcts.forEach(function (f) {
@@ -432,13 +436,14 @@
       var got = w * q * evw;                 // personal_fit: got = w * q * evweight
       earned += got;
       avail += w;
+      availBase += base;                     // coverage numerator: base weights
       known++;
       factors.push({ key: key, label: labelOf(key), weight: base, applied_weight: w,
         quality: q, evidence_class: cls, earned: got, note: note });
     });
 
     var score1 = avail ? pyRound(earned / avail * 100, 1) : 0.0;
-    var cov = totalBase ? Math.min(1, avail / (0.60 * totalBase)) : 1.0;
+    var cov = totalBase ? Math.min(1, availBase / (0.60 * totalBase)) : 1.0;
     var score = pyRound(score1 * cov, 1);
 
     // positives/negatives: top-4 by (base) weight, stable like python sorted()
