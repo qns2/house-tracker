@@ -989,7 +989,7 @@
       var f = (ff.financial_score === undefined) ? null : ff.financial_score;
       var c = (fit.combined === undefined) ? null : fit.combined;
       if (mode === 'personal') return [-p, -(f || 0)];
-      if (mode === 'financial') return [-(f === null || f === undefined ? -1 : f), -p];
+      if (mode === 'financial') return (f === null || f === undefined) ? [Infinity, -p] : [-f, -p];   // unassessable rows LAST, consistent with combined (site review 22 Dec 2026)
       if (mode === 'opportunity') {
         // the strip shows the EXPECTED-scenario discount (required_discount /
         // max_affordable_offer.expected); the sort must agree with what the

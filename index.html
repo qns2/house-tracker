@@ -406,7 +406,7 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=e47bdbf7"></script>
+<script src="foryou_engine.js?v=f8b87984"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
@@ -473,12 +473,16 @@ async function loadAll(){
   try{
     const t0=performance.now();
     const[lRes,mRes,xRes]=await Promise.all([
+      // Cache-bust like meta (site review 22 Dec 2026): a cached listings
+      // payload served against a fresh index passes every dataset_version
+      // guard unnoticed — ?t re-keys the URL and no-store bypasses the
+      // browser HTTP cache.
       // api/listings is the one fetch with NO .catch fallback: a non-2xx that
       // carries a JSON body (e.g. a 500 error payload) would otherwise parse
       // fine and be assigned to allListings as {error:...} — buildSearchStrings
       // then iterates string keys and the grid renders garbage instead of the
       // 'Data unavailable' notice (site review 21 Dec 2026). Reject on !r.ok.
-      fetch('api/listings').then(r=>{if(!r.ok)throw new Error('api/listings HTTP '+r.status);return r.json()}),
+      fetch('api/listings?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('api/listings HTTP '+r.status);return r.json()}),
       // api/meta is the freshness REFERENCE for every fyBoot cross-check
       // (site review 15 Dec 2026): if cache serves an old meta, fyBoot builds
       // the SAME stale api/foryou.json?v= url and compares two equal stale
@@ -1165,7 +1169,7 @@ function cardHtml(l,rev){
   const isPrimaryGroup=g&&l.id===g.primary_id;
   const isPossible=l.group&&l.group.n_ads>1&&l.group.level==='possible';
   const rvChanged=rv.snap&&rv.snap.price&&l.price_eur&&rv.snap.price!==l.price_eur;
-  const thumb=l.thumb;
+  const thumb=safeUrl(l.thumb);   // scheme-validated like source links (site review 22 Dec 2026): js:/data:/relative thumbs fall back to no-photo
   // photo overlays: high-priority only
   let badges='';
   if(label==='NEW ON MARKET')badges+='<span class="pbadge new">NEW</span>';
