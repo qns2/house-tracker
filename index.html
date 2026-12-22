@@ -985,8 +985,14 @@ function render(onDone){
     const q=b.dataset.quick;
     b.setAttribute('aria-pressed',String(ui.quick===q));
     const n=b.querySelector('.n');
-    if(!n&&counts[q]!=null)b.insertAdjacentHTML('beforeend',' <span class="n">'+counts[q]+'</span>');
-    else if(n)n.textContent=counts[q];
+    if(!n&&counts[q]!=null){
+      // counts go through DOM textContent like every other badge site — no
+      // raw innerHTML interpolation on the quick-filter path (site review
+      // 22 Dec 2026: future string counts would be an HTML-injection sink)
+      b.appendChild(document.createTextNode(' '));
+      const s=document.createElement('span');s.className='n';s.textContent=counts[q];
+      b.appendChild(s);
+    }else if(n)n.textContent=counts[q];
     b.classList.toggle('zero',counts[q]===0);
   });
   document.querySelectorAll('.profile-tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.profile===ui.profile)));
