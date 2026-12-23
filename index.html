@@ -1216,8 +1216,8 @@ function cardHtml(l,rev){
   // freshness: availability signal, separate from attractiveness
   const frsh=l.freshness||{};
   let freshChip='';
-  if(frsh.class==='aging')freshChip='<span class="u" style="color:var(--warn)">not observed '+frsh.days+'d ago</span>';
-  else if(frsh.class==='stale')freshChip='<span class="u" style="color:var(--warn)">not observed '+frsh.days+'d — availability unconfirmed</span>';
+  if(frsh.class==='aging')freshChip='<span class="u" style="color:var(--warn)">not observed '+esc(frsh.days)+'d ago</span>';
+  else if(frsh.class==='stale')freshChip='<span class="u" style="color:var(--warn)">not observed '+esc(frsh.days)+'d — availability unconfirmed</span>';
   else if(frsh.class==='unknown')freshChip='<span class="u" style="color:var(--warn)">availability unknown</span>';
   // cross-portal leads (annotation only — never grouped, never scored)
   let xlead='';
