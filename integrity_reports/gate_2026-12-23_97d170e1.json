@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-23",
+  "passed": true,
+  "criticals": [],
+  "warnings": [],
+  "stats": {
+    "store_rows": 1030,
+    "active_rows": 1021,
+    "quarantined_rows": 6,
+    "foryou_entries": 532,
+    "eligible_at_least_one_profile": 167,
+    "needs_verification_any": 143,
+    "ineligible_all": 365
+  },
+  "report": "/home/antonis/spitogatos_tracker/pages/integrity_reports/gate_2026-12-23_97d170e1.json"
+}
