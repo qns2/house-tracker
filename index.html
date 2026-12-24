@@ -406,7 +406,7 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=1551b5cf"></script>
+<script src="foryou_engine.js?v=8b1f5b9d"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
@@ -488,7 +488,11 @@ async function loadAll(){
       // the SAME stale api/foryou.json?v= url and compares two equal stale
       // stamps — the guard fails open. The reference itself must come fresh
       // every load: ?t bust + no-store bypass the browser HTTP cache.
-      fetch('api/meta?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).catch(()=>({})),
+      // Reject on !r.ok (site review 24 Dec 2026): a non-2xx that carries a
+      // JSON body would otherwise be parsed into meta and drive the
+      // cache-version guard off an error object — same treatment as
+      // api/listings above. The .catch leaves meta {} → guard sees no stamp.
+      fetch('api/meta?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('api/meta HTTP '+r.status);return r.json()}).catch(()=>({})),
       fetch('api/cross_portal.json').then(r=>r.json()).catch(()=>({refs:{}}))
     ]);
     allListings=lRes;meta=mRes||{};XREF=xRes||{refs:{}};window.__loadedAt=new Date();

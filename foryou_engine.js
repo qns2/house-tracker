@@ -615,7 +615,10 @@
     var negMax = (a.negotiation_max_pct !== undefined && a.negotiation_max_pct !== null)
       ? a.negotiation_max_pct : 0.15;
     // displayed note must state the ACTIVE threshold, not a frozen 15%
-    var negMaxTxt = String(Math.round(negMax * 1000) / 10);
+    // pyRound, not Math.round: python round() is half-to-even on the exact
+    // double value (see personalization.py neg_max_txt) — Math.round is
+    // half-toward-+infinity and diverges on exact .5 thresholds (x2.5).
+    var negMaxTxt = String(pyRound(negMax * 1000) / 10);
     var feasibility = null, diff = null;
     var requiredEur = null, requiredPct = null;
     if (unsolvable || !price) {
