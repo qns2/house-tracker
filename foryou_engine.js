@@ -614,6 +614,8 @@
     // was computed with them); fall back to 0.15 like financial_fit does
     var negMax = (a.negotiation_max_pct !== undefined && a.negotiation_max_pct !== null)
       ? a.negotiation_max_pct : 0.15;
+    // displayed note must state the ACTIVE threshold, not a frozen 15%
+    var negMaxTxt = String(Math.round(negMax * 1000) / 10);
     var feasibility = null, diff = null;
     var requiredEur = null, requiredPct = null;
     if (unsolvable || !price) {
@@ -657,8 +659,8 @@
       feasibility: feasibility,
       required_discount_eur: requiredEur,
       required_discount_pct: requiredPct,
-      // mirror of python financial_fit assumptions_note (fixed text, both
-      // implementations must agree verbatim)
+      // mirror of python financial_fit assumptions_note (dynamic negotiation
+      // percent, both implementations must agree verbatim for any config)
       assumptions_note: "Transfer tax 3.09% assumed on the full price — a first-residence " +
         "exemption is NOT assumed; agent commission 2%+VAT assumed on. " +
         "Renovation from description/detail evidence as ranges (low/expected/high). " +
@@ -667,7 +669,7 @@
         "'within_budget_optimistic' = only the LOW renovation scenario lands " +
         "inside it (expected all-in does not); 'negotiation_required' = the " +
         "solved max affordable offer sits within a discount of at most " +
-        "negotiation_max_pct=15% of the ask (configurable in " +
+        "negotiation_max_pct=" + negMaxTxt + "% of the ask (configurable in " +
         "financing_assumptions.json); 'over_budget' = beyond that threshold — " +
         "do not treat optimism or negotiation as achieved savings.",
     };
