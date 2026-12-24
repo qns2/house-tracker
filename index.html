@@ -406,7 +406,7 @@ button{font:inherit;color:inherit}
 </div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Enlarged photograph" onclick="if(event.target===this)closeViewer()"></div>
 
-<script src="foryou_engine.js?v=8b1f5b9d"></script>
+<script src="foryou_engine.js?v=6804072d"></script>
 <script>
 let allListings=[],meta={},groupIndex={},searchStrings=new Map(),memberListings=new Map();
 const REV_KEY='houseTracker.reviews.v1', UI_KEY='houseTracker.ui.v1';
@@ -493,7 +493,11 @@ async function loadAll(){
       // cache-version guard off an error object — same treatment as
       // api/listings above. The .catch leaves meta {} → guard sees no stamp.
       fetch('api/meta?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('api/meta HTTP '+r.status);return r.json()}).catch(()=>({})),
-      fetch('api/cross_portal.json').then(r=>r.json()).catch(()=>({refs:{}}))
+      // Cross-portal sidecar gets the same cache-bust + error guard as
+      // listings/meta (site review 24 Dec 2026): ?t re-keys the URL, no-store
+      // bypasses the browser HTTP cache, and a non-2xx must not be parsed into
+      // XREF — reject on !r.ok so the .catch keeps the empty-refs fallback.
+      fetch('api/cross_portal.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('api/cross_portal HTTP '+r.status);return r.json()}).catch(()=>({refs:{}}))
     ]);
     allListings=lRes;meta=mRes||{};XREF=xRes||{refs:{}};window.__loadedAt=new Date();
     // Cache-version guard (remediation sprint Phase 5): the engine reference is
@@ -726,7 +730,8 @@ function sortList(list){
       case'pps_desc':{const qa=pps(a),qb=pps(b);if((qa>=1e9)!==(qb>=1e9))return qa>=1e9?1:-1;return qb-qa;}  // sentinel: missing price/size must not sort to the top
       case'pps_asc':return pps(a)-pps(b);
       case'size_desc':return (b.size_sqm||0)-(a.size_sqm||0);
-      case'newest':return dateOf(b).localeCompare(dateOf(a));
+      case'newest':{const da=dateOf(a),db=dateOf(b);if(!da&&!db)return 0;  // undated must not masquerade as newest (site review 24 Dec 2026)
+        if(!da)return 1;if(!db)return -1;return db.localeCompare(da);}
       case'alsos_first':return (b.alsos_near?1:0)-(a.alsos_near?1:0)   // park-adjacent ads first (D profile)
                             ||pps(a)-pps(b);
       case'cityhall_first':return (b.city_hall_near?1:0)-(a.city_hall_near?1:0)   // town-hall-adjacent ads first (E profile)

@@ -918,10 +918,13 @@
           var w = pf[1] * favW(c.ev) * favW(f.ev);
           attain += w;
           // the floor VALUE rule: a candidate at/below the disliked floor is
-          // a strong negative here EVEN IF its factor quality looks fine
+          // a strong negative here EVEN IF its factor quality looks fine — and
+          // it is closed to the positive-match branch as well (site review 24
+          // Dec 2026): it earns NO floor credit despite the explicit dislike
+          // (penalty only when the favorite's own floor was also disliked).
           var candFloorNeg = (key === 'floor' && floorVal !== null
             && floorVal <= floorDislike);
-          if (qc >= 0.7 && qf >= 0.7) {
+          if (qc >= 0.7 && qf >= 0.7 && !candFloorNeg) {
             credit += w;
             matched[key] = Math.max(matched[key] || 0, w);
           } else if ((qc <= 0.35 || candFloorNeg) && qf <= 0.35) {
