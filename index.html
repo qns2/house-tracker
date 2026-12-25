@@ -534,6 +534,16 @@ async function loadAll(){
           // against the fresh publish (own flag — second miss renders with the
           // visible unverified warning below; no loop).
           if(ssSet('__vReloadedU','1')){staleEngine=true;location.reload();}
+        }else if(dataV&&pageV&&dataV===pageV){
+          // VERIFIED pairing: clear the one-shot reload flags. Session-wide
+          // flags that never reset let one stale-engine incident or one
+          // api/meta hiccup permanently consume the bounded retry — a later
+          // deployment mismatch in the same session would then reach users
+          // with only the visible warning (site review 25 Dec 2026,
+          // index.html:409 / :525). Clearing here re-arms the reload for the
+          // NEXT mismatch: each incident gets exactly one bounded retry.
+          const ssDel=k=>{try{sessionStorage.removeItem(k);}catch(e){}};
+          ssDel('__vReloaded');ssDel('__vReloadedU');
         }
       }catch(e){}
     })();
