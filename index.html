@@ -639,7 +639,7 @@ function latestChange(l){
 /* ---------------- filtering (profile × quick × more, group-aware) ---------------- */
 // filters evaluated over EVERY member ad of a likely group, so a secondary ad's
 // signal never hides the property card
-const MEMBER_FILTERS=['newmarket','newdisc','updated','reduced','increased','top','shortlisted','reviewed','dismissed'];
+const MEMBER_FILTERS=['newmarket','newdisc','updated','reduced','increased','top','shortlisted','reviewed','dismissed','foryou','A_investment_1br','B_residence_2br','C_piraeus_univ_1br','D_rent_2br','E_rent_marousi_2br','F_ns_individual'];  /* foryou+profiles also per-member: property qualifies if ANY member ad passes */
 function rowMatches(l,filter,rev){
   const label=l.status_label||'';
   switch(filter){
@@ -653,7 +653,7 @@ function rowMatches(l,filter,rev){
     case'grouped':return !!(l.group&&l.group.n_ads>1);
     case'possible':return !!(l.group&&l.group.n_ads>1&&l.group.level==='possible');
     case'removed':return !!(l.status&&(l.status+'').indexOf('removed')>-1);
-    case'top':return (l.score_v2||l.score||0)>=55;
+    case'top':return (l.score_v2!=null?l.score_v2:(l.score||0))>=55;  /* score_v2===0 is a real score, not missing */
     case'shortlisted':return !!(rev[l.id]&&rev[l.id].state==='shortlist');
     case'reviewed':return !!(rev[l.id]&&rev[l.id].state==='reviewed');
     case'dismissed':return !!(rev[l.id]&&rev[l.id].state==='dismissed');
@@ -868,9 +868,7 @@ function fyLoadPayload(url,attempt){
      apart so a bad foryou.json is not triaged as a network outage */
   .catch(e=>{
     console.warn('For You snapshot load failed:',e);
-    FY.err=(e&&e.name==='TypeError')?'offline'    /* fetch/CORS = network */
-      :(e&&e.message==='invalid payload')?'invalid' /* schema/validation */
-      :'bad_response';                              /* HTTP status / bad JSON */
+    FY.err=fyErrClassify(e);
     FY.fits={};FY.ranked={};if(ui.profile==='foryou')render();
   });
 }
@@ -884,6 +882,15 @@ function fyRecompute(){
   // fast, synchronous: chips/pref edits recompute instantly (no network)
 }
 function fyRefresh(){fyRecompute();render();}
+/* site review 25 Dec: browsers throw TypeError for CORS, mixed-content and invalid-URL
+   failures too, not only offline — navigator.onLine is the tight offline signal; other
+   TypeErrors mean a blocked/unreachable request, distinct from an HTTP/JSON failure */
+function fyErrClassify(e){
+  if(e&&e.name==='TypeError')
+    return (typeof navigator!=='undefined'&&navigator.onLine===false)?'offline':'connect';
+  if(e&&e.message==='invalid payload')return 'invalid';
+  return 'bad_response';
+}
 function fyRetry(){FY.err=null;fyBoot(true);}
 function fmtK(v){return v==null?'—':('€'+Math.round(v).toLocaleString('el-GR'))}
 function fyFeasClass(f){return ({within_budget:'fy-ok',within_budget_optimistic:'fy-mid',negotiation_required:'fy-mid',over_budget:'fy-bad',insufficient_information:'fy-unknown'})[f]||'fy-unknown'}
@@ -1092,6 +1099,8 @@ function healthChips(){
         ?'⚠ For You snapshot is malformed or incompatible with this build — republish foryou.json. All other views keep working.'
         :FY.err==='bad_response'
         ?'⚠ For You request failed (server error or snapshot missing). All other views keep working.'
+        :FY.err==='connect'
+        ?'⚠ For You request was blocked or unreachable while the page is online (CORS/security block or server down). All other views keep working.'
         :'⚠ For You data unavailable (offline or snapshot missing). All other views keep working.')
       +(FY.err==='loading'?''
         :'<div style="margin-top:10px"><button class="act primary" onclick="fyRetry()">↻ Retry</button></div>')
@@ -1104,8 +1113,8 @@ function healthChips(){
     const pid=ui.profile;
     const outside=propertyView().filter(l=>{
       const disc=(l.search_ids||[]).includes(pid);
-      const st=(((l.eligibility||{})[pid])||{}).status;
-      if(!disc||!st||st==='eligible')return false;
+      const sts=memberRows(l).map(m=>(((m.eligibility||{})[pid])||{}).status).filter(Boolean);
+      if(!disc||!sts.length||sts.some(s=>s==='eligible'))return false;  /* any eligible member qualifies the property */
       // dismissed properties stay dismissed here too — the review section
       // must not resurrect rows the user already dismissed
       return memberRows(l).some(m=>!(rev[m.id]&&rev[m.id].state==='dismissed'));
