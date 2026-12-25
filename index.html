@@ -627,6 +627,20 @@ function memberIncrease(l){
   for(const m of memberRows(l)){const mv=m.movement||{};if(mv.increased)return mv;}
   return null;
 }
+/* Outside-criteria panel predicate (kept a named function so the filter
+   harness tests the REAL logic): a row belongs in "Discovered via this
+   search but not qualified" when ANY member ad was discovered by this
+   profile's search AND no member computed eligible — discovery must be
+   member-aware now that the profile filters are (site review 25 Dec).
+   All-dismissed rows stay hidden. */
+function outsidePredicate(l,pid,rev){
+  const disc=(l.search_ids||[]).includes(pid)||memberRows(l).some(m=>(m.search_ids||[]).includes(pid));
+  const sts=memberRows(l).map(m=>(((m.eligibility||{})[pid])||{}).status).filter(Boolean);
+  if(!disc||!sts.length||sts.some(s=>s==='eligible'))return false;  /* any eligible member qualifies the property */
+  // dismissed properties stay dismissed here too — the review section
+  // must not resurrect rows the user already dismissed
+  return memberRows(l).some(m=>!(rev[m.id]&&rev[m.id].state==='dismissed'));
+}
 function latestChange(l){
   const pm=(l.prop_movement||{}).latest;
   if(pm)return pm;
@@ -717,7 +731,13 @@ function currentList(){
   let order=(ui.profile==='foryou'&&fyMode&&FY.ranked)?FY.ranked[fyMode[1]]:null;
   if(order&&order.length){
     const rank={};order.forEach((id2,i)=>{if(rank[id2]===undefined)rank[id2]=i;});
-    return base.slice().sort((a,b)=>(rank[a.id]!==undefined?rank[a.id]:1e9)-(rank[b.id]!==undefined?rank[b.id]:1e9));
+    // member-aware rank (site review 25 Dec): the collapsed For You view renders
+    // the PRIMARY card while engine ranks are per AD id — a primary whose fit
+    // is on a secondary ad must inherit that member's rank, not sink to 1e9.
+    const rowRank=l=>{let best=rank[l.id]!==undefined?rank[l.id]:1e9;
+      for(const m of memberRows(l)){const r=rank[m.id];if(r!==undefined&&r<best)best=r;}
+      return best;};
+    return base.slice().sort((a,b)=>rowRank(a)-rowRank(b));
   }
   return base;
 }
@@ -895,9 +915,19 @@ function fyRetry(){FY.err=null;fyBoot(true);}
 function fmtK(v){return v==null?'—':('€'+Math.round(v).toLocaleString('el-GR'))}
 function fyFeasClass(f){return ({within_budget:'fy-ok',within_budget_optimistic:'fy-mid',negotiation_required:'fy-mid',over_budget:'fy-bad',insufficient_information:'fy-unknown'})[f]||'fy-unknown'}
 function fyFeasLabel(f){return ({within_budget:'Within budget',within_budget_optimistic:'Fits only if renovation stays low',negotiation_required:'Needs negotiation',over_budget:'Over budget',insufficient_information:'Insufficient information'})[f]||'—'}
+/* For You fits are keyed by AD id; a property qualifies via ANY member ad
+   (member-aware foryou filter). The rendered row — primary card or modal —
+   shows its own fit when it has one, otherwise the qualifying member's, so
+   the strip never goes blank for a card the filter decided is a fit. */
+function fyRowFit(row){
+  const fits=FY.fits||{};
+  if(fits[row.id])return fits[row.id];
+  for(const m of memberRows(row))if(fits[m.id])return fits[m.id];
+  return null;
+}
 function fyStrip(l){
   if(ui.profile!=='foryou')return'';
-  const fe=FY.fits&&FY.fits[l.id];if(!fe)return'';
+  const fe=fyRowFit(l);if(!fe)return'';
   const ff=fe.financial,pf=fe.personal;
   const feas=ff.feasibility;
   // on negotiation/over-budget rows the max-offer chip is REPLACED by the
@@ -1111,14 +1141,7 @@ function healthChips(){
   // eligibility does not qualify — kept discoverable for manual review
   if(ui.profile!=='all'){
     const pid=ui.profile;
-    const outside=propertyView().filter(l=>{
-      const disc=(l.search_ids||[]).includes(pid);
-      const sts=memberRows(l).map(m=>(((m.eligibility||{})[pid])||{}).status).filter(Boolean);
-      if(!disc||!sts.length||sts.some(s=>s==='eligible'))return false;  /* any eligible member qualifies the property */
-      // dismissed properties stay dismissed here too — the review section
-      // must not resurrect rows the user already dismissed
-      return memberRows(l).some(m=>!(rev[m.id]&&rev[m.id].state==='dismissed'));
-    });
+    const outside=propertyView().filter(l=>outsidePredicate(l,pid,rev));
     if(outside.length){
       sortList(outside);
       html+='<details class="outside-criteria" id="outsideCriteria"><summary>Discovered via this search but not qualified — '+outside.length+' propert'+(outside.length===1?'y':'ies')+' (review)</summary>'+
@@ -1247,8 +1270,12 @@ function cardHtml(l,rev){
     grp='<div class="possible-chip">⚠ Possible duplicate — '+l.group.n_ads+' similar ads (unverified match; each ad stays listed separately)</div>';
   }
   // eligibility verdict for the row's scoring profile — scoring and UI must agree
+  // member-aware (site review 25 Dec): a grouped property kept visible by an
+  // ELIGIBLE member must not also carry the primary's "Outside ..." chip —
+  // chip only when no member qualifies
   const profKey=PROFMAP[l.score_v2_profile||'']||'';
-  const profEl=profKey?(l.eligibility||{})[profKey]:null;
+  let profEl=profKey?(l.eligibility||{})[profKey]:null;
+  if(profEl&&memberRows(l).some(m=>((((m.eligibility||{})[profKey])||{}).status)==='eligible'))profEl=null;
   let elChip='';
   if(profEl&&profEl.status==='ineligible')
     elChip='<div class="possible-chip ooc-chip">Outside '+esc(PROFILE_SHORT[profKey]||profKey)+' criteria — '+esc(profEl.reasons[0]||'')+(profEl.reasons.length>1?' (+'+(profEl.reasons.length-1)+' more)':'')+'</div>';
@@ -1308,7 +1335,7 @@ function cardHtml(l,rev){
       '<span><b>'+(l.bedrooms!=null&&l.bedrooms!==''?esc(String(l.bedrooms)):'?')+'</b><span class="u"> bed</span></span>'+
       '<span><b>'+(l.floor!=null&&l.floor!==''?esc(String(l.floor)):'?')+'</b><span class="u"> fl</span></span>'+
       (l.is_rent
-        ?((l.price_eur?'<span title="Monthly rent — this ad is a rental listing"><b>€'+(l.price_eur).toLocaleString('en-US')+'</b><span class="u"> /μήνα</span></span>':'')
+        ?((l.price_eur?'<span title="Monthly rent — this ad is a rental listing"><b>€'+esc(Number(l.price_eur).toLocaleString('en-US'))+'</b><span class="u"> /μήνα</span></span>':'')
           +((l.price_eur&&l.size_sqm>0)?'<span title="Rent €/m² per month, on this ad\'s own monthly rent"><b>'+Math.round(l.price_eur/l.size_sqm)+'</b><span class="u"> €/m²</span></span>':''))
         :(pricePerSqm?'<span title="€/m² on the ranking price — the ad\'s own ask; confirmed same-property groups share their lowest verified ask"><b>'+pricePerSqm+'</b><span class="u"> €/m²</span></span>':''))+
       (dateStr?'<span class="u" style="color:var(--muted)">'+esc(dateStr)+'</span>':'')+
@@ -1758,8 +1785,18 @@ document.addEventListener('keydown',e=>{
 });
 /* For You modal section: personal fit explanation + financial breakdown */
 function fySection(id){
-  const ent=(FY.entries||{})[id]||{};
-  const e=FY.fits&&FY.fits[id];if(!e)return'';
+  // member-aware fit (site review 25 Dec): the modal opens the rendered row
+  // (primary ad) — when the row's own ad has no fit but a member ad does
+  // (that is WHY the row is in For You), show that member's breakdown and
+  // entry instead of returning empty
+  const fits=FY.fits||{};
+  let ent=(FY.entries||{})[id]||{};
+  let e=fits[id];
+  if(!e){
+    const l=allListings.find(x=>x.id===id);
+    if(l){for(const m of memberRows(l)){if(fits[m.id]){e=fits[m.id];ent=(FY.entries||{})[m.id]||{};break;}}}
+  }
+  if(!e)return'';
   const pf=e.personal,ff=e.financial;
   const li=arr=>(arr&&arr.length?arr.map(x=>'<li>'+esc(x)+'</li>').join(''):'<li class="dim">—</li>');
   const scenRow=(label,s)=>'<tr><td>'+label+'</td><td class="num">'+fmtK(s&&s.low)+'</td><td class="num">'+fmtK(s&&s.expected)+'</td><td class="num">'+fmtK(s&&s.high)+'</td></tr>';
