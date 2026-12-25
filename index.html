@@ -639,7 +639,7 @@ function latestChange(l){
 /* ---------------- filtering (profile × quick × more, group-aware) ---------------- */
 // filters evaluated over EVERY member ad of a likely group, so a secondary ad's
 // signal never hides the property card
-const MEMBER_FILTERS=['newmarket','newdisc','updated','reduced','increased','shortlisted','reviewed','dismissed'];
+const MEMBER_FILTERS=['newmarket','newdisc','updated','reduced','increased','top','shortlisted','reviewed','dismissed'];
 function rowMatches(l,filter,rev){
   const label=l.status_label||'';
   switch(filter){
@@ -863,7 +863,16 @@ function fyLoadPayload(url,attempt){
     FY.payload=p;FY.entries={};p.entries.forEach(e=>{FY.entries[e.id]=e;});
     FY.err=null;fyRecompute();render();
   })
-  .catch(()=>{FY.err='offline';FY.fits={};FY.ranked={};if(ui.profile==='foryou')render();});
+  /* site review 25 Dec: offline ≠ published-snapshot failure — an HTTP error,
+     non-JSON body or schema/validation failure is a CONTENT problem; label it
+     apart so a bad foryou.json is not triaged as a network outage */
+  .catch(e=>{
+    console.warn('For You snapshot load failed:',e);
+    FY.err=(e&&e.name==='TypeError')?'offline'    /* fetch/CORS = network */
+      :(e&&e.message==='invalid payload')?'invalid' /* schema/validation */
+      :'bad_response';                              /* HTTP status / bad JSON */
+    FY.fits={};FY.ranked={};if(ui.profile==='foryou')render();
+  });
 }
 function fyRecompute(){
   const E=window.ForYouEngine;
@@ -1079,6 +1088,10 @@ function healthChips(){
     fyBanner='<div class="empty fy-error" role="status" style="margin:0 0 14px">'
       +(FY.err==='loading'?'⏳ Loading For You data…':FY.err==='engine'
         ?'⚠ The For You engine failed to compute — no estimates are shown. Check the console.'
+        :FY.err==='invalid'
+        ?'⚠ For You snapshot is malformed or incompatible with this build — republish foryou.json. All other views keep working.'
+        :FY.err==='bad_response'
+        ?'⚠ For You request failed (server error or snapshot missing). All other views keep working.'
         :'⚠ For You data unavailable (offline or snapshot missing). All other views keep working.')
       +(FY.err==='loading'?''
         :'<div style="margin-top:10px"><button class="act primary" onclick="fyRetry()">↻ Retry</button></div>')
