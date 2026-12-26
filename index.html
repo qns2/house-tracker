@@ -1552,18 +1552,23 @@ function openViewer(){
 }
 function renderViewer(idx){
   galleryState.idx=idx;
-  const p=photos_[idx];
+  /* viewer state reads the SAME source of truth as the gallery (site review
+     26 Dec 2026, index.html:1555): photos_ is only an alias assigned together
+     with galleryState in renderDetail and is never updated by
+     renderGallery/gNav/gSelect — navigating the detail gallery could leave
+     photos_ pointing at a different snapshot than the one openViewer guarded. */
+  const p=galleryState.photos[idx];
   document.getElementById('viewer').innerHTML=
     '<button class="g-nav vclose" onclick="closeViewer()" aria-label="Close enlarged photograph">✕</button>'+
-    (photos_.length>1?'<button class="g-nav prev" style="left:12px" onclick="vNav(-1)" aria-label="Previous photograph">‹</button>'+
+    (galleryState.photos.length>1?'<button class="g-nav prev" style="left:12px" onclick="vNav(-1)" aria-label="Previous photograph">‹</button>'+
     '<button class="g-nav next" style="right:12px" onclick="vNav(1)" aria-label="Next photograph">›</button>':'')+
-    '<img src="'+esc(p)+'" alt="Enlarged photograph '+(idx+1)+' of '+photos_.length+'">';
+    '<img src="'+esc(p)+'" alt="Enlarged photograph '+(idx+1)+' of '+galleryState.photos.length+'">';
   document.getElementById('viewer').classList.add('open');
   const vc=document.getElementById('viewer').querySelector('.vclose');
   if(vc)vc.focus();
 }
 let photos_=[],viewerLastFocused=null;
-function vNav(dir){const n=photos_.length;if(!n)return;renderViewer((galleryState.idx+dir+n)%n)}
+function vNav(dir){const n=galleryState.photos.length;if(!n)return;renderViewer((galleryState.idx+dir+n)%n)}
 
 function renderDetail(l){
   const mv=l.movement||{},ch=l.characteristics||{},d=l.dates||{},sb=l.score_breakdown||{},loc=l.location||{},nb=l.neighborhood_info||{};
